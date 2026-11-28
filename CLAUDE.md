@@ -95,8 +95,8 @@ version marker.
 
 ## Releasing
 
-The skill is published through the **`nn-swift-skills`** marketplace
-(`nikolainobadi/nn-swift-skills`), whose entry uses a `git-subdir` source pinned to a **release tag**
+The skill is published through the **`nn-skills-marketplace`** marketplace
+(`nikolainobadi/nn-skills-marketplace`), whose entry uses a `git-subdir` source pinned to a **release tag**
 of this repo.
 
 Because it is pinned, **doc changes ship on release, not on merge.** Merging a correction to
@@ -104,7 +104,7 @@ Because it is pinned, **doc changes ship on release, not on merge.** Merging a c
 it is the intended trade (docs always match a shipped version), not a bug.
 
 **The marketplace `ref` bump is a manual cross-repo step.** Update the entry in
-`nikolainobadi/nn-swift-skills` to the release tag; this repo has no workflow that opens that PR.
+`nikolainobadi/nn-skills-marketplace` to the release tag; this repo has no workflow that opens that PR.
 Until the marketplace update merges, consumers keep reading the previously pinned release's
 documentation.
 
