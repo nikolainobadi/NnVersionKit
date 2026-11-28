@@ -219,13 +219,13 @@ let onlineVersionLoader = AppStoreVersionLoader(bundleId: Bundle.main.bundleIden
 ## Claude Code Skill
 
 An API reference skill for [Claude Code](https://claude.com/claude-code) ships from this repo at
-`Skills/NnVersionKit/`, so the documentation changes in the same PR as the API it describes.
+`Skills/nn-version-kit/`, so the documentation changes in the same PR as the API it describes.
 
 ```
-/plugin marketplace add nikolainobadi/nn-swift-skills
+/plugin marketplace add nikolainobadi/nn-skills-marketplace
 ```
 
-Then install `NnVersionKit@nn-swift-skills`. The marketplace entry is pinned to a release tag, so the
+Then install `nn-version-kit@nn-skills-marketplace`. The marketplace entry is pinned to a release tag, so the
 skill you get always matches a shipped version.
 
 ## Contributing

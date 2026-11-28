@@ -1,5 +1,5 @@
 ---
-name: nnversionkit
+name: nn-version-kit
 description: NnVersionKit Swift API reference for app version checking and update prompts. USE WHEN checking app version, forced update UI, checkingAppVersion view modifier, VersionUpdatePolicy, forcing updates by version range, update available status, VersionUpdateStatus, onStatus callback, UI test version seeding, StaticVersionLoader, VersionLoader, AppStoreVersionLoader, DeviceBundleVersionLoader, VersionNumber comparison, App Store version lookup, VersionKitError.
 user-invocable: true
 ---
@@ -11,7 +11,7 @@ Swift package that detects when an app update is available by comparing the inst
 **Dependency:** `https://github.com/nikolainobadi/NnVersionKit.git` (from: `2.0.0`)
 **Platforms:** iOS 17+, macOS 14+ | **Swift:** 6.0
 
-This skill lives inside the NnVersionKit repo at `Skills/NnVersionKit/`, so the API it documents is the API in `Sources/` alongside it.
+This skill lives inside the NnVersionKit repo at `Skills/nn-version-kit/`, so the API it documents is the API in `Sources/` alongside it.
 
 ## Context Files
 

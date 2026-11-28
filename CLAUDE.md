@@ -70,7 +70,7 @@ parameters and a `Throws:` clause where applicable.
 
 ## The NnVersionKit Skill
 
-The published API reference skill lives in this repo, at `Skills/NnVersionKit/`. It used to live in
+The published API reference skill lives in this repo, at `Skills/nn-version-kit/`. It used to live in
 `~/NobadiScripts/NnSkills/MultiPlatform_Skills/` — that path is dead, do not look for it there.
 
 It sits here so that **the API and its documentation change in the same PR.** Kept in separate repos
@@ -82,12 +82,12 @@ reports it.
 **A PR that changes the public API must also touch `Skills/`.** There is no CI workflow enforcing
 this rule. Review behavior changes as well as declarations: the floor arithmetic in
 `VersionNumberHandler.versionUpdateIsRequired` decides exactly which devices get forced, and
-`Skills/NnVersionKit/skills/NnVersionKit/VersionModelApi.md` documents that arithmetic down to the
+`Skills/nn-version-kit/skills/nn-version-kit/VersionModelApi.md` documents that arithmetic down to the
 worked example.
 
 ### `plugin.json` deliberately has no `version`
 
-`Skills/NnVersionKit/.claude-plugin/plugin.json` intentionally carries **no `version` field.** The
+`Skills/nn-version-kit/.claude-plugin/plugin.json` intentionally carries **no `version` field.** The
 marketplace installs this skill from a git source and keys its cache by commit sha, so a hand-typed
 version number is a second thing to remember and the exact stale-number problem this arrangement
 exists to remove. Do not reintroduce it. The pinned `ref` in the marketplace manifest is the real

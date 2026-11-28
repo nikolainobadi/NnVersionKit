@@ -8,7 +8,7 @@
       "name" : "NnVersionKit",
       "path" : ".",
       "skills" : [
-        "Skills/NnVersionKit"
+        "Skills/nn-version-kit"
       ],
       "targetType" : "library"
     }
