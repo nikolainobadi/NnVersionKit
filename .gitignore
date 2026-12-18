@@ -24,3 +24,6 @@ node_modules/
 serviceKey/
 otherFiles/
 .nnex/pending/
+
+# Local plan and phase notes
+.plans/
