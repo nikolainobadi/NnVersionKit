@@ -81,7 +81,20 @@ internal protocol NetworkService: Sendable {
 }
 
 internal final class URLSessionNetworkService: NetworkService {
+    private let timeout: TimeInterval?
+
+    /// - Parameter timeout: The request timeout in seconds, or `nil` to use the system default.
+    init(timeout: TimeInterval? = nil) {
+        self.timeout = timeout
+    }
+
     func fetchData(from url: URL) async throws -> Data {
-        return try await URLSession.shared.data(from: url).0
+        var request = URLRequest(url: url)
+
+        if let timeout {
+            request.timeoutInterval = timeout
+        }
+
+        return try await URLSession.shared.data(for: request).0
     }
 }
