@@ -28,7 +28,6 @@ struct VersionNumberHandlerTests {
     }
 }
 
-
 // MARK: - Major-Only Policy
 extension VersionNumberHandlerTests {
     @Test
@@ -47,7 +46,6 @@ extension VersionNumberHandlerTests {
         #expect(!VersionNumberHandler.versionUpdateIsRequired(deviceVersion: device, onlineVersion: online, policy: .majorOnly))
     }
 }
-
 
 // MARK: - Minor Window Policy
 extension VersionNumberHandlerTests {
@@ -100,7 +98,6 @@ extension VersionNumberHandlerTests {
     }
 }
 
-
 // MARK: - Patch Window Policy
 extension VersionNumberHandlerTests {
     @Test
@@ -136,7 +133,6 @@ extension VersionNumberHandlerTests {
     }
 }
 
-
 // MARK: - Policy Baselines
 extension VersionNumberHandlerTests {
     @Test(arguments: [VersionUpdatePolicy.majorOnly, .minor(allowedPreviousVersions: 4), .patch(allowedPreviousVersions: 4)])
@@ -162,7 +158,6 @@ extension VersionNumberHandlerTests {
         #expect(!VersionNumberHandler.versionUpdateIsRequired(deviceVersion: version, onlineVersion: version, policy: policy))
     }
 }
-
 
 // MARK: - Version Status
 extension VersionNumberHandlerTests {

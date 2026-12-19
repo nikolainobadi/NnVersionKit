@@ -52,7 +52,6 @@ public enum NnVersionKitEnvironment {
     }
 }
 
-
 // MARK: - Private Methods
 private extension NnVersionKitEnvironment {
     static func seededLoader(forKey key: String, in environment: [String: String]) -> (any VersionLoader)? {

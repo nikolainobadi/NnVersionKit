@@ -24,7 +24,6 @@ struct HomebrewVersionLoaderTests {
     }
 }
 
-
 // MARK: - Version Parsing
 extension HomebrewVersionLoaderTests {
     @Test(arguments: ["", "  ", "    ", "\t"])
@@ -54,7 +53,6 @@ extension HomebrewVersionLoaderTests {
         #expect(version == VersionNumber(majorNum: 2, minorNum: 3, patchNum: 4))
     }
 }
-
 
 // MARK: - Errors
 extension HomebrewVersionLoaderTests {
@@ -95,7 +93,6 @@ extension HomebrewVersionLoaderTests {
     }
 }
 
-
 // MARK: - Helpers
 private extension HomebrewVersionLoaderTests {
     enum TestError: Error {
@@ -132,7 +129,6 @@ private extension HomebrewVersionLoaderTests {
         }
     }
 }
-
 
 // MARK: - SUT
 private extension HomebrewVersionLoaderTests {

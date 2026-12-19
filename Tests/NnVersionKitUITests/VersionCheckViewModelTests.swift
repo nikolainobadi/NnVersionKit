@@ -64,8 +64,6 @@ struct VersionCheckViewModelTests {
     }
 }
 
-
-
 // MARK: - Status
 extension VersionCheckViewModelTests {
     @Test
@@ -95,7 +93,6 @@ extension VersionCheckViewModelTests {
     }
 }
 
-
 // MARK: - Helpers
 private extension VersionCheckViewModelTests {
     typealias LoaderResult = Result<VersionNumber, Error>
@@ -120,7 +117,6 @@ private extension VersionCheckViewModelTests {
         }
     }
 }
-
 
 // MARK: - SUT
 private extension VersionCheckViewModelTests {

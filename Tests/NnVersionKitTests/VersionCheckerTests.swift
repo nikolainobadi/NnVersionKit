@@ -52,7 +52,6 @@ struct VersionCheckerTests {
     }
 }
 
-
 // MARK: - Errors
 extension VersionCheckerTests {
     @Test
@@ -83,7 +82,6 @@ extension VersionCheckerTests {
     }
 }
 
-
 // MARK: - Helpers
 private extension VersionCheckerTests {
     typealias LoaderResult = Result<VersionNumber, Error>
@@ -104,7 +102,6 @@ private extension VersionCheckerTests {
         }
     }
 }
-
 
 // MARK: - SUT
 private extension VersionCheckerTests {

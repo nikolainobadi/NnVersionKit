@@ -25,7 +25,6 @@ public struct HomebrewVersionLoader {
     }
 }
 
-
 // MARK: - Init
 public extension HomebrewVersionLoader {
     /// Creates a new instance of `HomebrewVersionLoader`.
@@ -39,7 +38,6 @@ public extension HomebrewVersionLoader {
         self.init(tap: tap, package: package, debugEnabled: debugEnabled, service: URLSessionNetworkService(timeout: timeout))
     }
 }
-
 
 // MARK: - VersionLoader
 extension HomebrewVersionLoader: VersionLoader {
@@ -70,7 +68,6 @@ extension HomebrewVersionLoader: VersionLoader {
         return try VersionNumberHandler.makeNumber(from: versionString, debugEnabled: debugEnabled)
     }
 }
-
 
 // MARK: - Private Methods
 private extension HomebrewVersionLoader {

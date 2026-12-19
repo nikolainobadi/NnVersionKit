@@ -34,7 +34,6 @@ extension DeviceBundleVersionLoader: VersionLoader {
     }
 }
 
-
 // MARK: - Private Methods
 private extension DeviceBundleVersionLoader {
     /// Prints a message to the console when debug logging is enabled.
@@ -44,7 +43,6 @@ private extension DeviceBundleVersionLoader {
         VersionKitLogger.log(message, isEnabled: debugEnabled)
     }
 }
-
 
 // MARK: - Extension Dependencies
 public extension String {

@@ -150,7 +150,6 @@ public extension View {
     }
 }
 
-
 // MARK: - Extension Dependencies
 private extension VersionCheckViewModel {
     static func customInit(

@@ -33,7 +33,6 @@ struct DeviceBundleVersionLoaderTests {
     }
 }
 
-
 // MARK: - Helpers
 private extension DeviceBundleVersionLoaderTests {
     final class MockBundle: Bundle, @unchecked Sendable {
@@ -49,7 +48,6 @@ private extension DeviceBundleVersionLoaderTests {
         }
     }
 }
-
 
 // MARK: - SUT
 private extension DeviceBundleVersionLoaderTests {

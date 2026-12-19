@@ -19,7 +19,6 @@ public final class AppStoreVersionLoader {
     }
 }
 
-
 // MARK: - Init
 public extension AppStoreVersionLoader {
     /// Creates a new instance of `AppStoreVersionLoader`.
@@ -31,7 +30,6 @@ public extension AppStoreVersionLoader {
         self.init(bundleId: bundleId, debugEnabled: debugEnabled, service: URLSessionNetworkService())
     }
 }
-
 
 // MARK: - VersionLoader
 extension AppStoreVersionLoader: VersionLoader {
@@ -63,7 +61,6 @@ extension AppStoreVersionLoader: VersionLoader {
     }
 }
 
-
 // MARK: - Private Methods
 private extension AppStoreVersionLoader {
     /// Prints a message to the console when debug logging is enabled.
@@ -73,7 +70,6 @@ private extension AppStoreVersionLoader {
         VersionKitLogger.log(message, isEnabled: debugEnabled)
     }
 }
-
 
 // MARK: - Dependencies
 internal protocol NetworkService: Sendable {
