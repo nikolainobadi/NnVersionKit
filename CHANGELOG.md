@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `BackgroundVersionChecker` accepts a `policy` that decides which releases give an update notice. For example, `.minor(allowedPreviousVersions: 0)` skips patch releases. The default, `.patch(allowedPreviousVersions: 0)`, still gives a notice for any newer version.
+
 ## [3.0.0] - 2026-12-19
 
 ### Added

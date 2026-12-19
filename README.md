@@ -210,10 +210,30 @@ if isatty(STDERR_FILENO) == 1, let latest = updateChecker.claimUpdateNotice() {
 ```
 
 - By default, a saved result suppresses refreshes for 24 hours, and a claimed notice suppresses further notices for 24 hours. Pass `interval` in seconds to change both.
+- By default, any newer version gives a notice. Pass `policy` to choose which releases do, as shown below.
 - Claiming a notice uses it up, so claim one only when someone will see it. The `isatty` check limits notices to commands whose standard error goes to a terminal.
 - A command never waits for the lookup. If the command ends first, the lookup is cut off and the next command tries again, so someone who only runs very quick commands may see the notice late or never.
 - A failed refresh preserves the last saved result, which can still provide a notice. Pass `debugEnabled: true` to see why a refresh failed.
 - Results are saved in the user's Caches folder, at `NnVersionKit/<cacheName>.json`. Give each tool its own `cacheName`.
+
+To skip notices for patch releases, pass a `VersionUpdatePolicy`:
+
+```swift
+let updateChecker = BackgroundVersionChecker(
+    installedVersion: "1.2.0",
+    online: HomebrewVersionLoader(tap: "owner/tools", package: .formula("mytool")),
+    cacheName: "mytool",
+    policy: .minor(allowedPreviousVersions: 0)
+)
+```
+
+| Policy | Gives a notice for |
+|---|---|
+| `.patch(allowedPreviousVersions: 0)` (default) | Any newer version |
+| `.minor(allowedPreviousVersions: 0)` | Major and minor releases |
+| `.majorOnly` | Major releases only |
+
+Here the policy only decides when to offer a notice. It never forces an update. A release the policy ignores doesn't use up the notice.
 
 ### Homebrew Versions
 `HomebrewVersionLoader` reads the latest version from a public Homebrew tap. Homebrew doesn't need to be installed. Apps can pass it to the view modifier in place of the App Store lookup:
