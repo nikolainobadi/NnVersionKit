@@ -43,7 +43,6 @@ struct AppStoreVersionLoaderTests {
     }
 }
 
-
 // MARK: - Helpers
 private extension AppStoreVersionLoaderTests {
     typealias NetworkResult = Result<Data, Error>
@@ -72,7 +71,6 @@ private extension AppStoreVersionLoaderTests {
         }
     }
 }
-
 
 // MARK: - SUT
 private extension AppStoreVersionLoaderTests {

@@ -44,7 +44,6 @@ final class VersionCheckViewModel {
     }
 }
 
-
 // MARK: - Actions
 extension VersionCheckViewModel {
     /// Asynchronously checks the device and online versions, and updates the `versionUpdateRequired` flag.
@@ -52,34 +51,18 @@ extension VersionCheckViewModel {
     /// - Note: Invokes the `onError` handler if an error occurs during loading or comparison.
     func checkVersions() async {
         do {
-            log("Starting version check (policy: \(policy))")
-            let deviceVersion = try await deviceVersionLoader.loadVersionNumber()
-            log("Loaded device version: \(deviceVersion.stringFormat)")
-            let onlineVersion = try await onlineVersionLoader.loadVersionNumber()
-            log("Loaded online version: \(onlineVersion.stringFormat)")
-
-            status = VersionNumberHandler.versionStatus(
-                deviceVersion: deviceVersion,
-                onlineVersion: onlineVersion,
+            let result = try await VersionChecker.check(
+                device: deviceVersionLoader,
+                online: onlineVersionLoader,
                 policy: policy,
                 debugEnabled: debugEnabled
             )
-            log("Version status: \(status)")
-            onStatus?(status, onlineVersion)
+
+            status = result.status
+            onStatus?(result.status, result.onlineVersion)
         } catch {
-            log("Version check failed: \(error.localizedDescription)")
+            VersionKitLogger.log("Version check failed: \(error.localizedDescription)", isEnabled: debugEnabled)
             onError?(error)
         }
-    }
-}
-
-
-// MARK: - Private Methods
-private extension VersionCheckViewModel {
-    /// Prints a message to the console when debug logging is enabled.
-    ///
-    /// - Parameter message: The message to print.
-    func log(_ message: String) {
-        VersionKitLogger.log(message, isEnabled: debugEnabled)
     }
 }

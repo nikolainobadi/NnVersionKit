@@ -22,7 +22,6 @@ public struct VersionNumber: Equatable, Sendable {
     }
 }
 
-
 // MARK: - Helpers
 public extension VersionNumber {
     /// A string representation of the version in `major.minor.patch` format. (example: 1.0.0)

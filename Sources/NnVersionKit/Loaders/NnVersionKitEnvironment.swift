@@ -42,16 +42,15 @@ public enum NnVersionKitEnvironment {
     }
 
     /// Returns a `StaticVersionLoader` for the seeded device version, or `nil` when the key is absent.
-    static func seededDeviceLoader(in environment: [String: String] = ProcessInfo.processInfo.environment) -> (any VersionLoader)? {
+    package static func seededDeviceLoader(in environment: [String: String] = ProcessInfo.processInfo.environment) -> (any VersionLoader)? {
         return seededLoader(forKey: deviceVersionKey, in: environment)
     }
 
     /// Returns a `StaticVersionLoader` for the seeded online version, or `nil` when the key is absent.
-    static func seededOnlineLoader(in environment: [String: String] = ProcessInfo.processInfo.environment) -> (any VersionLoader)? {
+    package static func seededOnlineLoader(in environment: [String: String] = ProcessInfo.processInfo.environment) -> (any VersionLoader)? {
         return seededLoader(forKey: onlineVersionKey, in: environment)
     }
 }
-
 
 // MARK: - Private Methods
 private extension NnVersionKitEnvironment {

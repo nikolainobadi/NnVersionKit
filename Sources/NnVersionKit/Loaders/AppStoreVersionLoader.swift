@@ -19,7 +19,6 @@ public final class AppStoreVersionLoader {
     }
 }
 
-
 // MARK: - Init
 public extension AppStoreVersionLoader {
     /// Creates a new instance of `AppStoreVersionLoader`.
@@ -31,7 +30,6 @@ public extension AppStoreVersionLoader {
         self.init(bundleId: bundleId, debugEnabled: debugEnabled, service: URLSessionNetworkService())
     }
 }
-
 
 // MARK: - VersionLoader
 extension AppStoreVersionLoader: VersionLoader {
@@ -63,7 +61,6 @@ extension AppStoreVersionLoader: VersionLoader {
     }
 }
 
-
 // MARK: - Private Methods
 private extension AppStoreVersionLoader {
     /// Prints a message to the console when debug logging is enabled.
@@ -74,14 +71,26 @@ private extension AppStoreVersionLoader {
     }
 }
 
-
 // MARK: - Dependencies
 internal protocol NetworkService: Sendable {
     func fetchData(from url: URL) async throws -> Data
 }
 
 internal final class URLSessionNetworkService: NetworkService {
+    private let timeout: TimeInterval?
+
+    /// - Parameter timeout: The request timeout in seconds, or `nil` to use the system default.
+    init(timeout: TimeInterval? = nil) {
+        self.timeout = timeout
+    }
+
     func fetchData(from url: URL) async throws -> Data {
-        return try await URLSession.shared.data(from: url).0
+        var request = URLRequest(url: url)
+
+        if let timeout {
+            request.timeoutInterval = timeout
+        }
+
+        return try await URLSession.shared.data(for: request).0
     }
 }

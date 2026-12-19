@@ -13,13 +13,24 @@ let package = Package(
         .library(
             name: "NnVersionKit",
             targets: ["NnVersionKit"]),
+        .library(
+            name: "NnVersionKitUI",
+            targets: ["NnVersionKitUI"]),
     ],
     targets: [
         .target(
             name: "NnVersionKit"),
+        .target(
+            name: "NnVersionKitUI",
+            dependencies: ["NnVersionKit"]
+        ),
         .testTarget(
             name: "NnVersionKitTests",
             dependencies: ["NnVersionKit"]
+        ),
+        .testTarget(
+            name: "NnVersionKitUITests",
+            dependencies: ["NnVersionKitUI"]
         ),
     ]
 )

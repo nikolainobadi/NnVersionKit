@@ -1,6 +1,8 @@
 # VersionLoader API
 
-Version loading and SwiftUI integration: the `VersionLoader` protocol, its two built-in implementations, and the `checkingAppVersion` View modifiers.
+Version loading and SwiftUI integration: the `VersionLoader` protocol, its built-in implementations, and the `checkingAppVersion` View modifiers.
+
+The loaders are in `NnVersionKit`. The View modifiers are in `NnVersionKitUI`, which re-exports `NnVersionKit`.
 
 ---
 
@@ -37,9 +39,10 @@ struct RemoteConfigVersionLoader: VersionLoader {
 |----------------|----------------|
 | `DeviceBundleVersionLoader` | Synchronous Info.plist read wrapped in async — no real I/O. Throws `.missingDeviceVersionString` when the key is absent or not a String. |
 | `AppStoreVersionLoader` | Real network I/O via `URLSession.shared` against the iTunes Lookup API. Throws `.invalidBundleId` for a nil bundle ID; `.missingDeviceVersionString` when the JSON shape doesn't match. |
-| `StaticVersionLoader` | Returns a fixed `VersionNumber`. `init(version:)` or throwing `init(versionString:)`. For UI-test seeding and any already-known version source. See `TestingApi.md`. |
+| `HomebrewVersionLoader` | Reads a cask or formula file from a public Homebrew tap over HTTP. Throws `HomebrewVersionError` for a malformed tap or a missing version. |
+| `StaticVersionLoader` | Returns a fixed `VersionNumber`. `init(version:)` or throwing `init(versionString:)`. For CLI tools supplying their own installed version, UI-test seeding, and any already-known version source. See `TestingApi.md`. |
 
-All three delegate string parsing to `VersionNumberHandler.makeNumber(from:)` — `StaticVersionLoader` only in its `init(versionString:)` — so they throw `VersionKitError.missingNumber` on non-numeric segments and produce identical `VersionNumber` semantics for the same string.
+All four delegate string parsing to `VersionNumberHandler.makeNumber(from:)` — `StaticVersionLoader` only in its `init(versionString:)` — so they throw `VersionKitError.missingNumber` on non-numeric segments and produce identical `VersionNumber` semantics for the same string.
 
 ---
 
@@ -80,6 +83,52 @@ Error paths:
 - Missing or empty `results` array, or non-matching JSON shape → `VersionKitError.missingDeviceVersionString`
 - Non-numeric version string → `VersionKitError.missingNumber`
 - Network failures propagate **unwrapped** — they are not converted to `VersionKitError`
+
+---
+
+## Struct: HomebrewVersionLoader
+
+Reads the latest version of a package from a public Homebrew tap on GitHub. Homebrew doesn't need to be installed.
+
+```swift
+public struct HomebrewVersionLoader
+extension HomebrewVersionLoader: VersionLoader
+
+public enum HomebrewPackage: Equatable, Sendable {
+    case cask(String)     // Casks/<name>.rb
+    case formula(String)  // Formula/<name>.rb
+}
+
+public enum HomebrewVersionError: Error {
+    case invalidTap
+    case versionNotFound
+}
+```
+
+### Initialization
+
+| Initializer | Description |
+|-------------|-------------|
+| `init(tap: String, package: HomebrewPackage, timeout: TimeInterval = 5, debugEnabled: Bool = false)` | `tap` is in `owner/name` form, as passed to `brew tap`. `timeout` is how many seconds the request may wait for data. |
+
+### Usage Example
+
+```swift
+let loader = HomebrewVersionLoader(tap: "owner/tools", package: .formula("mytool"))
+let latestVersion = try await loader.loadVersionNumber()
+```
+
+### Internal Flow
+
+Fetches `https://raw.githubusercontent.com/<owner>/homebrew-<name>/HEAD/<path>` and parses the first line of the form `version "x.y.z"` with `VersionNumberHandler.makeNumber(from:)`.
+
+Error paths:
+- Tap not in `owner/name` form → `HomebrewVersionError.invalidTap`
+- No version line, including a missing file or any HTTP error response (status codes aren't inspected) → `HomebrewVersionError.versionNotFound`
+- Non-numeric version → `VersionKitError.missingNumber`
+- Network failures propagate **unwrapped**
+
+Limits: public taps only, and the file must sit directly in `Casks/` or `Formula/`.
 
 ---
 
@@ -135,7 +184,7 @@ public extension String {
 
 ## Extension: View — checkingAppVersion
 
-The SwiftUI entry points. All four overloads attach a version check that runs when the view appears; the two that take an `updateView` **replace the modified content entirely** with it when an update is required, and the two report-only overloads never replace content at all.
+The SwiftUI entry points. Requires `import NnVersionKitUI`. All four overloads attach a version check that runs when the view appears; the two that take an `updateView` **replace the modified content entirely** with it when an update is required, and the two report-only overloads never replace content at all.
 
 ```swift
 public extension View {
@@ -211,9 +260,31 @@ var body: some View {
 }
 ```
 
+This works for App Store apps on both iOS and macOS.
+
+### macOS Apps Distributed Through Homebrew
+
+Pass a `HomebrewVersionLoader` as `onlineVersionLoader` to replace the App Store lookup. The installed version still comes from the app's Info.plist.
+
+```swift
+import NnVersionKitUI
+
+var body: some View {
+    ContentView()
+        .checkingAppVersion(
+            bundle: .main,
+            onlineVersionLoader: HomebrewVersionLoader(tap: "owner/tools", package: .cask("myapp"))
+        ) {
+            Text("Please update the app!")
+        }
+}
+```
+
+For command-line tools, use `VersionChecker` instead. See `VersionModelApi.md`.
+
 ### Internal Flow
 
-The bundle overloads construct `DeviceBundleVersionLoader(bundle:)` for the device side and default the online side to `AppStoreVersionLoader(bundleId: bundle.bundleIdentifier)`. The check runs in a `.task` when the view appears: device load first, then online load (sequential, not concurrent), then `VersionNumberHandler.versionStatus(...policy:)`, whose result is published to `onStatus` and drives the forced-update branch.
+The bundle overloads construct `DeviceBundleVersionLoader(bundle:)` for the device side and default the online side to `AppStoreVersionLoader(bundleId: bundle.bundleIdentifier)`. The check runs in a `.task` when the view appears: device load first, then online load (sequential, not concurrent), then classification under the policy (all through `VersionChecker.check(...)`). The result is published to `onStatus` and drives the forced-update branch.
 
 - On the `updateView` overloads, a status of `.updateRequired` makes `updateView()` **replace** the content — the original view (and its `.task`) is removed from the hierarchy, making this a forced-update gate rather than an overlay. The report-only overloads leave the content in place for every status.
 - If either loader throws, `onError` is invoked and the update view is **not** shown — content stays visible.
