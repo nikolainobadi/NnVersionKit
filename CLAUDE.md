@@ -43,7 +43,13 @@ that switch over it exhaustively. `VersionNumberType` is internal —
 it exists only as a parsing index and is deliberately not public.
 
 **`Utilities/`** — `VersionChecker.check(...)` is the one place a check runs: device load, then online
-load, sequentially. `VersionNumberHandler` is the comparison brain, a namespace enum of statics.
+load, sequentially.
+`BackgroundVersionChecker` is the exception: it looks up only the online version, for command-line tools
+that show an update notice. It never makes the caller wait for the network, saves only successful checks,
+and allows one notice per `interval`. Errors never reach the caller; they mean no notice. It applies no
+`VersionUpdatePolicy` and knows nothing about commands, terminals, or printing. `VersionCheckStorage` is
+its internal storage protocol, and `FileVersionCheckStorage` keeps results in the user's Caches folder.
+`VersionNumberHandler` is the comparison brain, a namespace enum of statics.
 `makeNumber(from:)` parses; `versionUpdateIsRequired(...)` applies the policy; `versionStatus(...)`
 wraps that into the three-way `VersionUpdateStatus`. Every loader delegates its parsing here, so
 version-string semantics are defined in exactly one place.
@@ -98,13 +104,11 @@ this rule. Review behavior changes as well as declarations: the floor arithmetic
 `Skills/nn-version-kit/skills/nn-version-kit/VersionModelApi.md` documents that arithmetic down to the
 worked example.
 
-### `plugin.json` deliberately has no `version`
+### Releases set the `version` in `plugin.json`
 
-`Skills/nn-version-kit/.claude-plugin/plugin.json` intentionally carries **no `version` field.** The
-marketplace installs this skill from a git source and keys its cache by commit sha, so a hand-typed
-version number is a second thing to remember and the exact stale-number problem this arrangement
-exists to remove. Do not reintroduce it. The pinned `ref` in the marketplace manifest is the real
-version marker.
+The release commit sets `version` in `Skills/nn-version-kit/.claude-plugin/plugin.json` to the release's
+number. Don't change it by hand or in a feature PR; between releases it stays at the last released version.
+The marketplace entry's pinned `ref` still decides which version of the skill people get.
 
 ## Releasing
 

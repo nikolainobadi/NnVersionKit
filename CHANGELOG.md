@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `NnVersionKitUI`, a new library containing the `checkingAppVersion` view modifiers. It re-exports `NnVersionKit`, so SwiftUI apps need only one import.
 - `VersionChecker` and `VersionCheckResult`, for running a version check without any UI.
+- `BackgroundVersionChecker`, which lets a command-line tool suggest updating at most once a day without making a command wait. It checks in the background and saves the result in the user's Caches folder for later commands.
 - `HomebrewVersionLoader`, which reads the latest version of a cask or formula from a public Homebrew tap, along with `HomebrewPackage` and `HomebrewVersionError`.
 
 ### Changed

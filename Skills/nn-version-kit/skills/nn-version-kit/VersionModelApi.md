@@ -1,6 +1,6 @@
 # VersionModel API
 
-Version values, update policies, errors, the parsing/comparison utility, and the UI-free check. Everything here is in `NnVersionKit`, which doesn't import SwiftUI.
+Version values, update policies, errors, the parsing/comparison utility, and the UI-free checks. Everything here is in `NnVersionKit`, which doesn't import SwiftUI.
 
 ---
 
@@ -165,7 +165,73 @@ if result.status != .upToDate {
 ```
 
 - CLI tools normally have no Info.plist, so use `StaticVersionLoader` for the installed version rather than `DeviceBundleVersionLoader`.
-- Nothing is cached. A CLI that runs often should limit how frequently it checks.
+- Nothing is cached, and the caller waits for the lookup. To show an update notice after ordinary commands, use `BackgroundVersionChecker`.
+
+---
+
+## Class: BackgroundVersionChecker
+
+Checks for a newer version in the background, so a command-line tool can suggest updating without making a command wait. It doesn't print anything or use a `VersionUpdatePolicy`: any newer version counts.
+
+```swift
+public final class BackgroundVersionChecker: Sendable {
+    public convenience init(
+        installedVersion: String,
+        online: any VersionLoader,
+        cacheName: String,
+        interval: TimeInterval = 86_400,
+        debugEnabled: Bool = false
+    )
+
+    public func refreshIfNeeded()
+    public func claimUpdateNotice() -> VersionNumber?
+}
+```
+
+| Parameter | Description |
+|-----------|-------------|
+| `installedVersion` | The version of the running tool. If it can't be parsed, there is never a notice. |
+| `online` | Loader for the latest available version. |
+| `cacheName` | A name unique to the tool, used for its results file. Any `/` is replaced with `-`. |
+| `interval` | The least number of seconds between checks, and between notices. Defaults to one day. |
+| `debugEnabled` | Prints why there was no check or notice. |
+
+| Method | Description |
+|--------|-------------|
+| `refreshIfNeeded()` | Starts a check if one is due, and returns without waiting for it. |
+| `claimUpdateNotice()` | Returns the latest version if the user should be told about it now, and records that they were. Otherwise returns `nil`. Never waits for the network. |
+
+### Usage Example
+
+```swift
+import Foundation
+import NnVersionKit
+
+let updateChecker = BackgroundVersionChecker(
+    installedVersion: "1.2.0",
+    online: HomebrewVersionLoader(tap: "owner/tools", package: .formula("mytool")),
+    cacheName: "mytool"
+)
+
+updateChecker.refreshIfNeeded()
+
+// Run the command here.
+
+if isatty(STDERR_FILENO) == 1, let latest = updateChecker.claimUpdateNotice() {
+    let notice = "Version \(latest.stringFormat) is available. Run: brew upgrade mytool\n"
+    FileHandle.standardError.write(Data(notice.utf8))
+}
+```
+
+### Behavior
+
+- **When a check is due:** there is no saved result, the saved one is at least `interval` old, or its date is in the future because the clock changed. Nothing starts while the same instance is already checking.
+- **One notice per `interval`:** after a claim, `claimUpdateNotice()` returns `nil` until `interval` has passed, even if a newer version comes out meanwhile. Claim only when about to show the notice; the `isatty` check keeps scripts from using it up.
+- **Upgrading stops the notice:** the installed version is compared when the notice is claimed, not when the check runs.
+- **Where results are saved:** `NnVersionKit/<cacheName>.json` in the user's Caches folder. If a claim can't be saved, there is no notice, because it would otherwise appear after every command.
+- **Only successful checks are saved:** a check that fails, or is cut off when the process exits, leaves the saved result alone, and the next command tries again.
+- **Quick commands:** if every command ends before the lookup finishes, the notice may appear late or never.
+- **Errors never reach the caller:** they mean no notice. Use `debugEnabled: true` to see the reason.
 
 ---
 

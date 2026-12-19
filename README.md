@@ -35,6 +35,7 @@ It works in SwiftUI apps, and in command-line tools without importing SwiftUI.
 - Retrieve current app version from the local `Info.plist`
 - Fetch latest version info from the App Store or a public Homebrew tap
 - Check versions without any UI, for command-line tools
+- Check in the background and suggest updating at most once a day, without making a command wait
 - Force updates by policy — major-only, or tolerate a window of recent minor/patch releases
 - A status callback to detect when an update is available but not yet forced
 - Async/await-powered version loading
@@ -53,7 +54,7 @@ It works in SwiftUI apps, and in command-line tools without importing SwiftUI.
 
 | Library | Use it for | Contains |
 |---|---|---|
-| `NnVersionKit` | Command-line tools, UI test targets, and other non-UI code | Version loaders, update policies, and `VersionChecker`. Doesn't import SwiftUI. |
+| `NnVersionKit` | Command-line tools, UI test targets, and other non-UI code | Version loaders, update policies, `VersionChecker`, and `BackgroundVersionChecker`. Doesn't import SwiftUI. |
 | `NnVersionKitUI` | SwiftUI apps | The `checkingAppVersion` view modifiers, plus everything in `NnVersionKit` |
 
 Add the one you need to your target:
@@ -181,7 +182,36 @@ if result.status != .upToDate {
 }
 ```
 
-Every call makes a network request. If your tool runs often, limit how frequently it checks.
+Every call makes a network request, and the command waits for it. To suggest updating after ordinary commands, use `BackgroundVersionChecker` instead.
+
+#### Suggesting an update without waiting
+`BackgroundVersionChecker` looks up the latest version in the background and saves the result for later commands. Call `refreshIfNeeded()` when a command starts and `claimUpdateNotice()` when it ends:
+
+```swift
+import Foundation
+import NnVersionKit
+
+let updateChecker = BackgroundVersionChecker(
+    installedVersion: "1.2.0",
+    online: HomebrewVersionLoader(tap: "owner/tools", package: .formula("mytool")),
+    cacheName: "mytool"
+)
+
+updateChecker.refreshIfNeeded()
+
+// Run the command here.
+
+if isatty(STDERR_FILENO) == 1, let latest = updateChecker.claimUpdateNotice() {
+    let notice = "Version \(latest.stringFormat) is available. Run: brew upgrade mytool\n"
+    FileHandle.standardError.write(Data(notice.utf8))
+}
+```
+
+- It checks at most once a day, and `claimUpdateNotice()` returns a version at most once a day. Pass `interval` to change both.
+- Claiming a notice uses it up, so claim one only when someone will see it. The `isatty` check keeps scripts from using up the day's notice.
+- A command never waits for the lookup. If the command ends first, the lookup is cut off and the next command tries again, so someone who only runs very quick commands may see the notice late or never.
+- Errors mean no notice. Pass `debugEnabled: true` to see the reason.
+- Results are saved in the user's Caches folder, at `NnVersionKit/<cacheName>.json`. Give each tool its own `cacheName`.
 
 ### Homebrew Versions
 `HomebrewVersionLoader` reads the latest version from a public Homebrew tap. Homebrew doesn't need to be installed. Apps can pass it to the view modifier in place of the App Store lookup:

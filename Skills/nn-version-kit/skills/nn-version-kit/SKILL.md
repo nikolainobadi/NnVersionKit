@@ -1,6 +1,6 @@
 ---
 name: nn-version-kit
-description: NnVersionKit and NnVersionKitUI Swift API reference for app and CLI version checking and update prompts. USE WHEN checking app version, checking for CLI tool updates, VersionChecker, HomebrewVersionLoader, Homebrew tap version lookup, forced update UI, checkingAppVersion view modifier, VersionUpdatePolicy, forcing updates by version range, update available status, VersionUpdateStatus, onStatus callback, UI test version seeding, StaticVersionLoader, VersionLoader, AppStoreVersionLoader, DeviceBundleVersionLoader, VersionNumber comparison, App Store version lookup, VersionKitError.
+description: NnVersionKit and NnVersionKitUI Swift API reference for app and CLI version checking and update prompts. USE WHEN checking app version, checking for CLI tool updates, VersionChecker, BackgroundVersionChecker, background update check, once-a-day CLI update notice, HomebrewVersionLoader, Homebrew tap version lookup, forced update UI, checkingAppVersion view modifier, VersionUpdatePolicy, forcing updates by version range, update available status, VersionUpdateStatus, onStatus callback, UI test version seeding, StaticVersionLoader, VersionLoader, AppStoreVersionLoader, DeviceBundleVersionLoader, VersionNumber comparison, App Store version lookup, VersionKitError.
 user-invocable: true
 ---
 
@@ -17,7 +17,7 @@ This skill lives inside the NnVersionKit repo at `Skills/nn-version-kit/`, so th
 
 | Product / import | Use for | Contains |
 |------------------|---------|----------|
-| `NnVersionKit` | CLI tools, UI test targets, non-UI code | Models, loaders, `VersionChecker`, `NnVersionKitEnvironment`. No SwiftUI. |
+| `NnVersionKit` | CLI tools, UI test targets, non-UI code | Models, loaders, `VersionChecker`, `BackgroundVersionChecker`, `NnVersionKitEnvironment`. No SwiftUI. |
 | `NnVersionKitUI` | SwiftUI apps | `checkingAppVersion` modifiers; re-exports `NnVersionKit`, so one import is enough |
 
 ## Context Files
@@ -25,7 +25,7 @@ This skill lives inside the NnVersionKit repo at `Skills/nn-version-kit/`, so th
 | File | Purpose | Load When |
 |------|---------|-----------|
 | `VersionLoaderApi.md` | VersionLoader protocol, AppStoreVersionLoader, DeviceBundleVersionLoader, HomebrewVersionLoader, SwiftUI `checkingAppVersion` modifiers | Integrating version checks, building custom loaders, adding update prompts |
-| `VersionModelApi.md` | VersionNumber, VersionUpdatePolicy, VersionUpdateStatus, VersionKitError, VersionNumberHandler, VersionChecker, VersionCheckResult | Parsing or comparing version numbers, choosing an update policy, classifying update status, running a check without UI, handling errors |
+| `VersionModelApi.md` | VersionNumber, VersionUpdatePolicy, VersionUpdateStatus, VersionKitError, VersionNumberHandler, VersionChecker, VersionCheckResult, BackgroundVersionChecker | Parsing or comparing version numbers, choosing an update policy, classifying update status, running a check without UI, showing a CLI update notice without waiting, handling errors |
 | `TestingApi.md` | StaticVersionLoader, NnVersionKitEnvironment, `enableUITestSeeding` | Driving the update UI deterministically in UI tests by seeding device/online versions |
 | `Migration.md` | 2.x → 3.0.0: modifiers move to `NnVersionKitUI`. 1.x → 2.0.0: `VersionNumberType` → `VersionUpdatePolicy` | Upgrading an existing integration from 1.x or 2.x |
 
@@ -38,6 +38,7 @@ This skill lives inside the NnVersionKit repo at `Skills/nn-version-kit/`, so th
 - `DeviceBundleVersionLoader(bundle:)` — reads `CFBundleShortVersionString` from Info.plist
 - `HomebrewVersionLoader(tap:package:)` — reads the latest version of a `.cask` or `.formula` from a public Homebrew tap
 - `VersionChecker.check(device:online:policy:)` — runs a check without UI and returns a `VersionCheckResult`
+- `BackgroundVersionChecker(installedVersion:online:cacheName:)` — `refreshIfNeeded()` when a command starts, `claimUpdateNotice()` when it ends; a CLI update notice at most once a day that never makes the command wait
 - `VersionUpdatePolicy` — `.majorOnly` (default), `.minor(allowedPreviousVersions:)`, `.patch(allowedPreviousVersions:)`; a new major always forces, sub-levels tolerate a window of recent releases
 - `VersionNumberHandler.versionUpdateIsRequired(...policy:)` — returns whether an update is required under a `VersionUpdatePolicy`
 - `VersionUpdateStatus` — `.upToDate` / `.updateAvailable` / `.updateRequired`; delivered via the `onStatus` callback on `checkingAppVersion`, or computed directly with `VersionNumberHandler.versionStatus(...)`
@@ -53,4 +54,5 @@ This skill lives inside the NnVersionKit repo at `Skills/nn-version-kit/`, so th
 - "Seed app versions to UI test the forced update screen" -> Loads `TestingApi.md`
 - "Prompt users of my Homebrew-distributed macOS app to update" -> Loads `VersionLoaderApi.md`
 - "Tell CLI users when a newer Homebrew version is out" -> Loads `VersionModelApi.md` + `VersionLoaderApi.md`
+- "Show an update notice once a day without slowing my CLI down" -> Loads `VersionModelApi.md` + `VersionLoaderApi.md`
 - "Upgrade my app from NnVersionKit 2.x to 3.0.0" -> Loads `Migration.md`
