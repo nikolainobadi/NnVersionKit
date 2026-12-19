@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-19
+
 ### Added
-- `BackgroundVersionChecker` accepts a `policy` that decides which releases give an update notice. For example, `.minor(allowedPreviousVersions: 0)` skips patch releases. The default, `.patch(allowedPreviousVersions: 0)`, still gives a notice for any newer version.
+- `BackgroundVersionChecker` accepts a `policy` that decides which releases give an update notice. Use `.minor(allowedPreviousVersions: 0)` to skip patch releases or `.majorOnly` for major releases only. The default, `.patch(allowedPreviousVersions: 0)`, still gives a notice for any newer version. Skipped releases leave the notice interval unchanged.
 
 ## [3.0.0] - 2026-12-19
 
@@ -77,7 +79,8 @@ No changes to the package API.
 - Optional `onError` handler for version check failures.
 - Unit test suite and GitHub Actions CI workflow.
 
-[Unreleased]: https://github.com/nikolainobadi/NnVersionKit/compare/3.0.0...HEAD
+[Unreleased]: https://github.com/nikolainobadi/NnVersionKit/compare/3.1.0...HEAD
+[3.1.0]: https://github.com/nikolainobadi/NnVersionKit/compare/3.0.0...3.1.0
 [3.0.0]: https://github.com/nikolainobadi/NnVersionKit/compare/2.0.3...3.0.0
 [2.0.3]: https://github.com/nikolainobadi/NnVersionKit/compare/2.0.2...2.0.3
 [2.0.2]: https://github.com/nikolainobadi/NnVersionKit/compare/2.0.1...2.0.2

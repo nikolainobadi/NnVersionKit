@@ -49,11 +49,12 @@ It applies `.majorOnly` by default and propagates loader errors unchanged.
 `refreshIfNeeded()` at command start and `claimUpdateNotice()` when ready to display a notice. Neither
 call waits for the network. A failed refresh preserves the last successful result, which can still
 supply a notice. The `interval` (one day by default) controls when a saved check is due for refresh and
-how often a notice can be claimed. `claimUpdateNotice()` applies the checker's `VersionUpdatePolicy`
-before it records a claim, so a release the policy ignores doesn't use up the notice. The policy defaults
-to `.patch(allowedPreviousVersions: 0)` (any newer version), unlike the `.majorOnly` default elsewhere, and
-never forces an update. Presentation is left to the caller. `VersionCheckStorage` is its internal storage protocol, and `FileVersionCheckStorage` keeps
-results in the user's Caches folder.
+how often a notice can be claimed. The initializer's `policy` defaults to
+`.patch(allowedPreviousVersions: 0)` (any newer version). It only affects notice eligibility.
+`claimUpdateNotice()` evaluates it with `VersionNumberHandler.versionUpdateIsRequired(...)` before
+recording the claim, so an ignored release leaves the saved notice date alone. The caller owns
+presentation. `VersionCheckStorage` is its internal storage protocol, and `FileVersionCheckStorage`
+keeps results in the user's Caches folder.
 `VersionNumberHandler` is the comparison brain, a namespace enum of statics.
 `makeNumber(from:)` parses; `versionUpdateIsRequired(...)` applies the policy; `versionStatus(...)`
 wraps that into the three-way `VersionUpdateStatus`. Every loader delegates its parsing here, so

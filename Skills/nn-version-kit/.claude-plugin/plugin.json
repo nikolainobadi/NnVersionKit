@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0",
+  "version": "3.1.0",
   "name": "nn-version-kit",
   "description": "NnVersionKit and NnVersionKitUI Swift API reference for app and CLI version checking and update prompts. USE WHEN checking app version, checking for CLI tool updates, VersionChecker, BackgroundVersionChecker, background update check, once-a-day CLI update notice, HomebrewVersionLoader, Homebrew tap version lookup, forced update UI, checkingAppVersion view modifier, VersionUpdatePolicy, forcing updates by version range, update available status, VersionUpdateStatus, onStatus callback, UI test version seeding, StaticVersionLoader, VersionLoader, AppStoreVersionLoader, DeviceBundleVersionLoader, VersionNumber comparison, App Store version lookup, VersionKitError.",
   "author": { "name": "Nikolai Nobadi" }

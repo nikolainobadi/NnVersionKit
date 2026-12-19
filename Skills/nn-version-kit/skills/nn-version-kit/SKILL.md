@@ -8,7 +8,7 @@ user-invocable: true
 
 Swift package that detects when an app update is available by comparing the installed version against the App Store, a Homebrew tap, or any custom source. SwiftUI apps get a view modifier that swaps in an update prompt; CLI tools run the same check without SwiftUI.
 
-**Dependency:** `https://github.com/nikolainobadi/NnVersionKit.git` (from: `3.0.0`)
+**Dependency:** `https://github.com/nikolainobadi/NnVersionKit.git` (from: `3.1.0`)
 **Platforms:** iOS 17+, macOS 14+ | **Swift:** 6.0
 
 This skill lives inside the NnVersionKit repo at `Skills/nn-version-kit/`, so the API it documents is the API in `Sources/` alongside it.
@@ -39,7 +39,7 @@ This skill lives inside the NnVersionKit repo at `Skills/nn-version-kit/`, so th
 - `HomebrewVersionLoader(tap:package:)` — reads an explicit `version "x.y.z"` declaration for a `.cask` or `.formula` in a public GitHub tap
 - `VersionChecker.check(device:online:policy:)` — awaits a fresh check without UI and returns a `VersionCheckResult`
 - `BackgroundVersionChecker(installedVersion:online:cacheName:policy:)` — call `refreshIfNeeded()` at command start and `claimUpdateNotice()` just before displaying a notice. The notice uses cached results, defaults to a one-day interval, and never waits for the network. `policy` decides which releases give a notice, and defaults to `.patch(allowedPreviousVersions: 0)` (any newer version).
-- `VersionUpdatePolicy` — `.majorOnly` (default, except in `BackgroundVersionChecker`), `.minor(allowedPreviousVersions:)`, `.patch(allowedPreviousVersions:)`; a new major always forces, sub-levels tolerate a window of recent releases. In `BackgroundVersionChecker` it only decides when to offer a notice
+- `VersionUpdatePolicy` — `.majorOnly` is the default for `VersionChecker` and the SwiftUI modifiers. `.minor(allowedPreviousVersions:)` and `.patch(allowedPreviousVersions:)` set how far behind an installation can be at the chosen level. A newer major always qualifies under the policy.
 - `VersionNumberHandler.versionUpdateIsRequired(...policy:)` — returns whether an update is required under a `VersionUpdatePolicy`
 - `VersionUpdateStatus` — `.upToDate` / `.updateAvailable` / `.updateRequired`; delivered via the `onStatus` callback on `checkingAppVersion`, or computed directly with `VersionNumberHandler.versionStatus(...)`
 - `StaticVersionLoader(version:)` / `NnVersionKitEnvironment` — fixed-version loader and launch-environment seeding for UI tests (`enableUITestSeeding`)

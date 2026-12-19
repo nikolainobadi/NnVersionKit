@@ -47,7 +47,7 @@ It works in SwiftUI apps, and in command-line tools without importing SwiftUI.
 ## Installation
 
 ```swift
-.package(url: "https://github.com/nikolainobadi/NnVersionKit", from: "3.0.0")
+.package(url: "https://github.com/nikolainobadi/NnVersionKit", from: "3.1.0")
 ```
 
 ### Choosing a Library

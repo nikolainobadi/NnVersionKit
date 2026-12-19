@@ -201,6 +201,8 @@ public final class BackgroundVersionChecker: Sendable {
 
 ### Usage Example
 
+Use `.minor(allowedPreviousVersions: 0)` to notify CLI users about newer minor and major versions. With `1.2.0` installed, a cached `1.2.1` is skipped and a cached `1.3.0` is eligible once a notice is due. Omit `policy` to include patch releases.
+
 ```swift
 import Foundation
 import NnVersionKit
@@ -208,7 +210,8 @@ import NnVersionKit
 let updateChecker = BackgroundVersionChecker(
     installedVersion: "1.2.0",
     online: HomebrewVersionLoader(tap: "owner/tools", package: .formula("mytool")),
-    cacheName: "mytool"
+    cacheName: "mytool",
+    policy: .minor(allowedPreviousVersions: 0)
 )
 
 updateChecker.refreshIfNeeded()
@@ -224,7 +227,7 @@ if isatty(STDERR_FILENO) == 1, let latest = updateChecker.claimUpdateNotice() {
 ### Behavior
 
 - **When a check is due:** there is no saved result, the saved one is at least `interval` old, or its date is in the future because the clock changed. Nothing starts while the same instance is already checking.
-- **Ignored releases:** the policy is applied before a claim is recorded, so a release it ignores doesn't use up the notice.
+- **Notice eligibility:** `claimUpdateNotice()` applies the policy to the cached version. A release the policy skips leaves the last notice date intact. Refreshes still follow `interval`.
 - **Notice timing:** a saved claim suppresses notices on subsequent runs for `interval`, even if a newer version comes out meanwhile. A claim dated in the future counts as due. Claim only when about to show the notice. The `isatty` check keeps scripts from consuming it.
 - **Concurrent invocations:** the lock applies to a single checker instance. Overlapping CLI processes using the same cache can both claim a notice.
 - **Upgrading stops the notice:** the installed version is compared when the notice is claimed, not when the check runs.
