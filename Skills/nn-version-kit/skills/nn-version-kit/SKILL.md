@@ -38,8 +38,8 @@ This skill lives inside the NnVersionKit repo at `Skills/nn-version-kit/`, so th
 - `DeviceBundleVersionLoader(bundle:)` — reads `CFBundleShortVersionString` from Info.plist
 - `HomebrewVersionLoader(tap:package:)` — reads an explicit `version "x.y.z"` declaration for a `.cask` or `.formula` in a public GitHub tap
 - `VersionChecker.check(device:online:policy:)` — awaits a fresh check without UI and returns a `VersionCheckResult`
-- `BackgroundVersionChecker(installedVersion:online:cacheName:)` — call `refreshIfNeeded()` at command start and `claimUpdateNotice()` just before displaying a notice. The notice uses cached results, defaults to a one-day interval, and never waits for the network.
-- `VersionUpdatePolicy` — `.majorOnly` (default), `.minor(allowedPreviousVersions:)`, `.patch(allowedPreviousVersions:)`; a new major always forces, sub-levels tolerate a window of recent releases
+- `BackgroundVersionChecker(installedVersion:online:cacheName:policy:)` — call `refreshIfNeeded()` at command start and `claimUpdateNotice()` just before displaying a notice. The notice uses cached results, defaults to a one-day interval, and never waits for the network. `policy` decides which releases give a notice, and defaults to `.patch(allowedPreviousVersions: 0)` (any newer version).
+- `VersionUpdatePolicy` — `.majorOnly` (default, except in `BackgroundVersionChecker`), `.minor(allowedPreviousVersions:)`, `.patch(allowedPreviousVersions:)`; a new major always forces, sub-levels tolerate a window of recent releases. In `BackgroundVersionChecker` it only decides when to offer a notice
 - `VersionNumberHandler.versionUpdateIsRequired(...policy:)` — returns whether an update is required under a `VersionUpdatePolicy`
 - `VersionUpdateStatus` — `.upToDate` / `.updateAvailable` / `.updateRequired`; delivered via the `onStatus` callback on `checkingAppVersion`, or computed directly with `VersionNumberHandler.versionStatus(...)`
 - `StaticVersionLoader(version:)` / `NnVersionKitEnvironment` — fixed-version loader and launch-environment seeding for UI tests (`enableUITestSeeding`)

@@ -43,6 +43,8 @@ print(online.stringFormat) // "2.0.0"
 
 Determines how far behind the latest version a device may fall before an update is forced. A new **major** version always forces an update under every policy; sub-level cases additionally tolerate a window of recent releases.
 
+`BackgroundVersionChecker` uses the same rules to decide when to offer an update notice. It never forces an update.
+
 ```swift
 public enum VersionUpdatePolicy: Sendable, Equatable
 ```
@@ -51,7 +53,7 @@ public enum VersionUpdatePolicy: Sendable, Equatable
 
 | Case | Associated Values | Description |
 |------|-------------------|-------------|
-| `majorOnly` | — | **Default.** Only a new major version forces an update. Any number of minor/patch releases behind is allowed. |
+| `majorOnly` | — | **Default for `VersionChecker` and the view modifiers.** Only a new major version forces an update. Any number of minor/patch releases behind is allowed. |
 | `minor` | `allowedPreviousVersions: Int` | Forces on a new major, or when the device is more than `allowedPreviousVersions` minor releases behind the latest. Patch differences are ignored. |
 | `patch` | `allowedPreviousVersions: Int` | Forces on a new major, on any new minor, or when the device is more than `allowedPreviousVersions` patch releases behind the latest within the same minor. |
 
@@ -63,7 +65,8 @@ public enum VersionUpdatePolicy: Sendable, Equatable
 // Latest is 4.35.0. Tolerate the 4 most recent minors (4.31.0–4.35.0);
 // force an update on 4.30.x or older, and on any new major.
 let policy: VersionUpdatePolicy = .minor(allowedPreviousVersions: 4)
-// .majorOnly is the default throughout the package
+// VersionChecker and the view modifiers default to .majorOnly.
+// BackgroundVersionChecker defaults to .patch(allowedPreviousVersions: 0).
 ```
 
 ---
@@ -171,11 +174,11 @@ if result.status != .upToDate {
 
 ## Class: BackgroundVersionChecker
 
-Checks for a newer version in the background so a command-line tool can suggest updating without waiting for the network. Any newer version qualifies. The CLI displays the notice, and `debugEnabled` controls diagnostic logging.
+Checks for a newer version in the background so a command-line tool can suggest updating without waiting for the network. A `VersionUpdatePolicy` decides which releases give a notice. By default, any newer version does. The CLI displays the notice, and `debugEnabled` controls diagnostic logging.
 
 ```swift
 public final class BackgroundVersionChecker: Sendable {
-    public convenience init(installedVersion: String, online: any VersionLoader, cacheName: String, interval: TimeInterval = 86_400, debugEnabled: Bool = false)
+    public convenience init(installedVersion: String, online: any VersionLoader, cacheName: String, policy: VersionUpdatePolicy = .patch(allowedPreviousVersions: 0), interval: TimeInterval = 86_400, debugEnabled: Bool = false)
 
     public func refreshIfNeeded()
     public func claimUpdateNotice() -> VersionNumber?
@@ -187,6 +190,7 @@ public final class BackgroundVersionChecker: Sendable {
 | `installedVersion` | The version of the running tool. If it can't be parsed, there is never a notice. |
 | `online` | Loader for the latest available version. |
 | `cacheName` | A name unique to the tool, used for its results file. Any `/` is replaced with `-`. |
+| `policy` | Which releases give a notice, based on how far behind the installed version is. Nothing is forced. Defaults to `.patch(allowedPreviousVersions: 0)`, which gives a notice for any newer version. Use `.minor(allowedPreviousVersions: 0)` to skip patches, or `.majorOnly` for major releases only. |
 | `interval` | The least number of seconds between checks, and between notices. Defaults to one day. |
 | `debugEnabled` | Prints why there was no check or notice. |
 
@@ -220,6 +224,7 @@ if isatty(STDERR_FILENO) == 1, let latest = updateChecker.claimUpdateNotice() {
 ### Behavior
 
 - **When a check is due:** there is no saved result, the saved one is at least `interval` old, or its date is in the future because the clock changed. Nothing starts while the same instance is already checking.
+- **Ignored releases:** the policy is applied before a claim is recorded, so a release it ignores doesn't use up the notice.
 - **Notice timing:** a saved claim suppresses notices on subsequent runs for `interval`, even if a newer version comes out meanwhile. A claim dated in the future counts as due. Claim only when about to show the notice. The `isatty` check keeps scripts from consuming it.
 - **Concurrent invocations:** the lock applies to a single checker instance. Overlapping CLI processes using the same cache can both claim a notice.
 - **Upgrading stops the notice:** the installed version is compared when the notice is claimed, not when the check runs.
@@ -289,7 +294,7 @@ Worked example: latest `4.35.0` with `.minor(allowedPreviousVersions: 4)` → fl
 ## Best Practices
 
 - **Parse with `VersionNumberHandler.makeNumber`** rather than splitting strings yourself — you get the same semantics (and errors) as the built-in loaders.
-- **Pick the policy deliberately** — `.majorOnly` (the default everywhere) prompts only on major releases; `.minor`/`.patch` tighten the window the more you lower `allowedPreviousVersions`, down to `0` ("must be on the latest" at that level).
+- **Pick the policy deliberately** — `.majorOnly` (the default for `VersionChecker` and the view modifiers) prompts only on major releases; `.minor`/`.patch` tighten the window the more you lower `allowedPreviousVersions`, down to `0` ("must be on the latest" at that level). `BackgroundVersionChecker` defaults to `.patch(allowedPreviousVersions: 0)` instead, so every newer version gives a notice.
 - **A new major always forces, device-ahead never forces** — the policy handles both directions, so a lower online major can never trigger a false update.
 - **Partial version strings are normal** — App Store versions like `"2.1"` parse fine (`2.1.0`); don't pre-validate component count.
 - **`debugEnabled` prints to stdout** with the `[NnVersionKit]` prefix via `print` — no os_log, no levels; keep it off in release builds.
