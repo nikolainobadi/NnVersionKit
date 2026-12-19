@@ -11,6 +11,7 @@ import os
 public final class BackgroundVersionChecker: Sendable {
     private let installedVersion: String
     private let online: any VersionLoader
+    private let policy: VersionUpdatePolicy
     private let interval: TimeInterval
     private let debugEnabled: Bool
     private let storage: any VersionCheckStorage
@@ -24,6 +25,7 @@ public final class BackgroundVersionChecker: Sendable {
     /// - Parameters:
     ///   - installedVersion: The version of the running tool.
     ///   - online: Loader for retrieving the latest available version.
+    ///   - policy: How far behind the latest version the tool must be before there is a notice.
     ///   - interval: The least number of seconds between checks, and between notices.
     ///   - debugEnabled: When `true`, prints version check details to the console. Nothing is printed when `false`.
     ///   - storage: Where results are kept between runs.
@@ -31,6 +33,7 @@ public final class BackgroundVersionChecker: Sendable {
     init(
         installedVersion: String,
         online: any VersionLoader,
+        policy: VersionUpdatePolicy,
         interval: TimeInterval,
         debugEnabled: Bool,
         storage: any VersionCheckStorage,
@@ -38,6 +41,7 @@ public final class BackgroundVersionChecker: Sendable {
     ) {
         self.installedVersion = installedVersion
         self.online = online
+        self.policy = policy
         self.interval = interval
         self.debugEnabled = debugEnabled
         self.storage = storage
@@ -55,18 +59,22 @@ public extension BackgroundVersionChecker {
     ///   - installedVersion: The version of the running tool (e.g. `"1.2.3"`). If it can't be parsed, there is never a notice.
     ///   - online: Loader for retrieving the latest available version.
     ///   - cacheName: A name unique to the tool, used for the file its results are saved in.
+    ///   - policy: Which releases give a notice, based on how far behind the installed version is. Nothing is forced.
+    ///     Defaults to `.patch(allowedPreviousVersions: 0)`, which gives a notice for any newer version.
     ///   - interval: The least number of seconds between checks, and between notices. Defaults to one day.
     ///   - debugEnabled: When `true`, prints version check details to the console. Nothing is printed when `false` (default).
     convenience init(
         installedVersion: String,
         online: any VersionLoader,
         cacheName: String,
+        policy: VersionUpdatePolicy = .patch(allowedPreviousVersions: 0),
         interval: TimeInterval = 86_400,
         debugEnabled: Bool = false
     ) {
         self.init(
             installedVersion: installedVersion,
             online: online,
+            policy: policy,
             interval: interval,
             debugEnabled: debugEnabled,
             storage: FileVersionCheckStorage(cacheName: cacheName, debugEnabled: debugEnabled),
@@ -89,8 +97,8 @@ public extension BackgroundVersionChecker {
     /// Uses the new result if a check has finished, and the saved one otherwise. Never waits for the network.
     /// Call it only when about to show the notice, because the next one isn't available until `interval` has passed.
     ///
-    /// - Returns: The latest version, if it's newer than the installed one and no notice was claimed within `interval`.
-    ///            `nil` otherwise, or if the claim can't be saved.
+    /// - Returns: The latest version, if the installed one is far enough behind it for the policy and no notice was
+    ///            claimed within `interval`. `nil` otherwise, or if the claim can't be saved.
     func claimUpdateNotice() -> VersionNumber? {
         return isChecking.withLock { _ in
             guard var saved = storage.load() else {
@@ -102,8 +110,13 @@ public extension BackgroundVersionChecker {
                 let latest = try VersionNumberHandler.makeNumber(from: saved.latestVersion, debugEnabled: debugEnabled)
                 let now = currentDate()
 
-                guard installed < latest else {
-                    log("No update: installed \(installed.stringFormat), latest \(latest.stringFormat)")
+                guard VersionNumberHandler.versionUpdateIsRequired(
+                    deviceVersion: installed,
+                    onlineVersion: latest,
+                    policy: policy,
+                    debugEnabled: debugEnabled
+                ) else {
+                    log("No notice: the policy doesn't call for one")
                     return nil
                 }
 

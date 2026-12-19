@@ -212,6 +212,123 @@ extension BackgroundVersionCheckerTests {
     }
 }
 
+// MARK: - Notice Policy
+extension BackgroundVersionCheckerTests {
+    @Test(arguments: ["1.0.1", "1.1.0", "2.0.0"])
+    func `Any newer release gives a notice by default`(latestVersion: String) throws {
+        let sut = makeSUT(installedVersion: "1.0.0", savedCheck: makeCheck(latestVersion: latestVersion)).sut
+
+        let notice = try #require(sut.claimUpdateNotice())
+        #expect(notice.stringFormat == latestVersion)
+    }
+
+    @Test
+    func `Patch release gives no notice when only minor releases count`() {
+        let sut = makeSUT(
+            installedVersion: "0.3.0",
+            policy: .minor(allowedPreviousVersions: 0),
+            savedCheck: makeCheck(latestVersion: "0.3.1")
+        ).sut
+
+        #expect(sut.claimUpdateNotice() == nil)
+    }
+
+    @Test(arguments: [("0.3.0", "0.4.0"), ("0.3.1", "0.4.2"), ("0.3.0", "1.0.0")])
+    func `Minor and major releases give a notice when patches are ignored`(installedVersion: String, latestVersion: String) throws {
+        let sut = makeSUT(
+            installedVersion: installedVersion,
+            policy: .minor(allowedPreviousVersions: 0),
+            savedCheck: makeCheck(latestVersion: latestVersion)
+        ).sut
+
+        let notice = try #require(sut.claimUpdateNotice())
+        #expect(notice.stringFormat == latestVersion)
+    }
+
+    @Test(arguments: ["1.0.1", "1.1.0"])
+    func `Patch and minor releases give no notice when only major releases count`(latestVersion: String) {
+        let sut = makeSUT(installedVersion: "1.0.0", policy: .majorOnly, savedCheck: makeCheck(latestVersion: latestVersion)).sut
+
+        #expect(sut.claimUpdateNotice() == nil)
+    }
+
+    @Test
+    func `Major release gives a notice when only major releases count`() {
+        let sut = makeSUT(installedVersion: "1.0.0", policy: .majorOnly, savedCheck: makeCheck(latestVersion: "2.0.0")).sut
+
+        #expect(sut.claimUpdateNotice() != nil)
+    }
+
+    @Test
+    func `Falling behind by the allowed number of minor releases gives no notice`() {
+        let sut = makeSUT(
+            installedVersion: "0.3.0",
+            policy: .minor(allowedPreviousVersions: 2),
+            savedCheck: makeCheck(latestVersion: "0.5.0")
+        ).sut
+
+        #expect(sut.claimUpdateNotice() == nil)
+    }
+
+    @Test(arguments: ["0.6.0", "1.0.0"])
+    func `Falling further behind than the allowed minor releases gives a notice`(latestVersion: String) {
+        let sut = makeSUT(
+            installedVersion: "0.3.0",
+            policy: .minor(allowedPreviousVersions: 2),
+            savedCheck: makeCheck(latestVersion: latestVersion)
+        ).sut
+
+        #expect(sut.claimUpdateNotice() != nil)
+    }
+
+    @Test(arguments: [nil, now.addingTimeInterval(-interval)])
+    func `Ignored release leaves the saved check unchanged`(lastNoticeDate: Date?) throws {
+        let check = makeCheck(latestVersion: "1.0.1", lastNoticeDate: lastNoticeDate)
+        let setup = makeSUT(installedVersion: "1.0.0", policy: .minor(allowedPreviousVersions: 0), savedCheck: check)
+
+        #expect(setup.sut.claimUpdateNotice() == nil)
+
+        let saved = try #require(setup.storage.savedCheck)
+        #expect(saved == check)
+    }
+
+    @Test
+    func `Minor release found after an ignored patch gives a notice straight away`() async throws {
+        let latest = VersionNumber(majorNum: 1, minorNum: 1, patchNum: 0)
+        let sut = makeSUT(
+            installedVersion: "1.0.0",
+            policy: .minor(allowedPreviousVersions: 0),
+            onlineVersion: latest,
+            savedCheck: makeCheck(latestVersion: "1.0.1", checkDate: Self.now.addingTimeInterval(-Self.interval))
+        ).sut
+
+        #expect(sut.claimUpdateNotice() == nil)
+        await sut.startCheckIfNeeded()?.value
+
+        let notice = try #require(sut.claimUpdateNotice())
+        #expect(notice == latest)
+    }
+
+    @Test
+    func `Tool that chooses no policy gets a notice for a patch release`() async throws {
+        let cacheName = "BackgroundVersionCheckerTests-\(UUID().uuidString)"
+        let latest = VersionNumber(majorNum: 1, minorNum: 0, patchNum: 1)
+        let sut = BackgroundVersionChecker(
+            installedVersion: "1.0.0",
+            online: StaticVersionLoader(version: latest),
+            cacheName: cacheName
+        )
+        defer {
+            try? FileManager.default.removeItem(at: FileVersionCheckStorage.defaultFolder.appending(path: "\(cacheName).json"))
+        }
+
+        await sut.startCheckIfNeeded()?.value
+
+        let notice = try #require(sut.claimUpdateNotice())
+        #expect(notice == latest)
+    }
+}
+
 // MARK: - Helpers
 private extension BackgroundVersionCheckerTests {
     static let interval: TimeInterval = 86_400
@@ -275,6 +392,7 @@ private extension BackgroundVersionCheckerTests {
 private extension BackgroundVersionCheckerTests {
     func makeSUT(
         installedVersion: String = "1.0.0",
+        policy: VersionUpdatePolicy = .patch(allowedPreviousVersions: 0),
         onlineVersion: VersionNumber = .init(majorNum: 2, minorNum: 0, patchNum: 0),
         lookupFails: Bool = false,
         isSuspended: Bool = false,
@@ -286,6 +404,7 @@ private extension BackgroundVersionCheckerTests {
         let sut = BackgroundVersionChecker(
             installedVersion: installedVersion,
             online: loader,
+            policy: policy,
             interval: Self.interval,
             debugEnabled: false,
             storage: storage,
