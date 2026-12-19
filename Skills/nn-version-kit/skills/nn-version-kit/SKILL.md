@@ -51,5 +51,6 @@ This skill lives inside the NnVersionKit repo at `Skills/nn-version-kit/`, so th
 - "Create a custom VersionLoader backed by Firebase Remote Config" -> Loads `VersionLoaderApi.md`
 - "Show a soft 'update available' banner when the user is behind but not forced" -> Loads `VersionModelApi.md` + `VersionLoaderApi.md`
 - "Seed app versions to UI test the forced update screen" -> Loads `TestingApi.md`
+- "Prompt users of my Homebrew-distributed macOS app to update" -> Loads `VersionLoaderApi.md`
 - "Tell CLI users when a newer Homebrew version is out" -> Loads `VersionModelApi.md` + `VersionLoaderApi.md`
 - "Upgrade my app from NnVersionKit 2.x to 3.0.0" -> Loads `Migration.md`

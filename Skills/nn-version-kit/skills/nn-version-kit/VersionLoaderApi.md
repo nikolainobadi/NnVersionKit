@@ -260,6 +260,28 @@ var body: some View {
 }
 ```
 
+This works for App Store apps on both iOS and macOS.
+
+### macOS Apps Distributed Through Homebrew
+
+Pass a `HomebrewVersionLoader` as `onlineVersionLoader` to replace the App Store lookup. The installed version still comes from the app's Info.plist.
+
+```swift
+import NnVersionKitUI
+
+var body: some View {
+    ContentView()
+        .checkingAppVersion(
+            bundle: .main,
+            onlineVersionLoader: HomebrewVersionLoader(tap: "owner/tools", package: .cask("myapp"))
+        ) {
+            Text("Please update the app!")
+        }
+}
+```
+
+For command-line tools, use `VersionChecker` instead. See `VersionModelApi.md`.
+
 ### Internal Flow
 
 The bundle overloads construct `DeviceBundleVersionLoader(bundle:)` for the device side and default the online side to `AppStoreVersionLoader(bundleId: bundle.bundleIdentifier)`. The check runs in a `.task` when the view appears: device load first, then online load (sequential, not concurrent), then classification under the policy (all through `VersionChecker.check(...)`). The result is published to `onStatus` and drives the forced-update branch.
