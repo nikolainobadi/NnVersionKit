@@ -120,11 +120,11 @@ let latestVersion = try await loader.loadVersionNumber()
 
 ### Internal Flow
 
-Fetches `https://raw.githubusercontent.com/<owner>/homebrew-<name>/HEAD/<path>` and parses the first line of the form `version "x.y.z"` with `VersionNumberHandler.makeNumber(from:)`.
+Fetches `https://raw.githubusercontent.com/<owner>/homebrew-<name>/HEAD/<path>` and parses the first matching `version "x.y.z"` declaration with `VersionNumberHandler.makeNumber(from:)`. The file needs an explicit double-quoted version. Formulas that infer a version from the URL and casks using `version :latest` have no matching declaration.
 
 Error paths:
 - Tap not in `owner/name` form → `HomebrewVersionError.invalidTap`
-- No version line, including a missing file or any HTTP error response (status codes aren't inspected) → `HomebrewVersionError.versionNotFound`
+- Package URL cannot be constructed, or the response body contains no matching version declaration → `HomebrewVersionError.versionNotFound`. HTTP status codes are ignored, so a typical 404 body also takes this path.
 - Non-numeric version → `VersionKitError.missingNumber`
 - Network failures propagate **unwrapped**
 
@@ -280,7 +280,7 @@ var body: some View {
 }
 ```
 
-For command-line tools, use `VersionChecker` instead. See `VersionModelApi.md`.
+For command-line tools, use `VersionChecker` for an awaited check or `BackgroundVersionChecker` for a cached notice. See `VersionModelApi.md`.
 
 ### Internal Flow
 

@@ -20,6 +20,7 @@ public struct StaticVersionLoader: VersionLoader {
 
 - `init(versionString:)` parses with `VersionNumberHandler.makeNumber(from:)` and throws `VersionKitError.missingNumber` on a non-numeric segment.
 - Pass it to the two-loader `checkingAppVersion` overload to fully control both sides.
+- For a unit test of a custom update flow, pass a `StaticVersionLoader` for each side of `VersionChecker.check(device:online:policy:)` and assert on the returned result. See `VersionModelApi.md` for the result fields.
 
 ---
 

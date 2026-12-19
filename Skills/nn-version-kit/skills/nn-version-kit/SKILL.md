@@ -36,9 +36,9 @@ This skill lives inside the NnVersionKit repo at `Skills/nn-version-kit/`, so th
 - `VersionLoader` protocol (`loadVersionNumber() async throws -> VersionNumber`) — conform for custom version sources
 - `AppStoreVersionLoader(bundleId:)` — fetches the published version via the iTunes Lookup API
 - `DeviceBundleVersionLoader(bundle:)` — reads `CFBundleShortVersionString` from Info.plist
-- `HomebrewVersionLoader(tap:package:)` — reads the latest version of a `.cask` or `.formula` from a public Homebrew tap
-- `VersionChecker.check(device:online:policy:)` — runs a check without UI and returns a `VersionCheckResult`
-- `BackgroundVersionChecker(installedVersion:online:cacheName:)` — `refreshIfNeeded()` when a command starts, `claimUpdateNotice()` when it ends; a CLI update notice at most once a day that never makes the command wait
+- `HomebrewVersionLoader(tap:package:)` — reads an explicit `version "x.y.z"` declaration for a `.cask` or `.formula` in a public GitHub tap
+- `VersionChecker.check(device:online:policy:)` — awaits a fresh check without UI and returns a `VersionCheckResult`
+- `BackgroundVersionChecker(installedVersion:online:cacheName:)` — call `refreshIfNeeded()` at command start and `claimUpdateNotice()` just before displaying a notice. The notice uses cached results, defaults to a one-day interval, and never waits for the network.
 - `VersionUpdatePolicy` — `.majorOnly` (default), `.minor(allowedPreviousVersions:)`, `.patch(allowedPreviousVersions:)`; a new major always forces, sub-levels tolerate a window of recent releases
 - `VersionNumberHandler.versionUpdateIsRequired(...policy:)` — returns whether an update is required under a `VersionUpdatePolicy`
 - `VersionUpdateStatus` — `.upToDate` / `.updateAvailable` / `.updateRequired`; delivered via the `onStatus` callback on `checkingAppVersion`, or computed directly with `VersionNumberHandler.versionStatus(...)`

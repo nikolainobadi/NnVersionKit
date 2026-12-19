@@ -57,11 +57,13 @@ It works in SwiftUI apps, and in command-line tools without importing SwiftUI.
 | `NnVersionKit` | Command-line tools, UI test targets, and other non-UI code | Version loaders, update policies, `VersionChecker`, and `BackgroundVersionChecker`. Doesn't import SwiftUI. |
 | `NnVersionKitUI` | SwiftUI apps | The `checkingAppVersion` view modifiers, plus everything in `NnVersionKit` |
 
-Add the one you need to your target:
+For a SwiftUI target, add:
 
 ```swift
 .product(name: "NnVersionKitUI", package: "NnVersionKit")
 ```
+
+For a command-line tool or UI test target, use `.product(name: "NnVersionKit", package: "NnVersionKit")`.
 
 `NnVersionKitUI` re-exports `NnVersionKit`, so apps only need `import NnVersionKitUI`.
 
@@ -182,7 +184,7 @@ if result.status != .upToDate {
 }
 ```
 
-Every call makes a network request, and the command waits for it. To suggest updating after ordinary commands, use `BackgroundVersionChecker` instead.
+With the Homebrew loader, the command waits for the lookup. `VersionChecker` loads the installed version first and propagates errors from either loader. To suggest updating after ordinary commands, use `BackgroundVersionChecker`.
 
 #### Suggesting an update without waiting
 `BackgroundVersionChecker` looks up the latest version in the background and saves the result for later commands. Call `refreshIfNeeded()` when a command starts and `claimUpdateNotice()` when it ends:
@@ -207,10 +209,10 @@ if isatty(STDERR_FILENO) == 1, let latest = updateChecker.claimUpdateNotice() {
 }
 ```
 
-- It checks at most once a day, and `claimUpdateNotice()` returns a version at most once a day. Pass `interval` to change both.
-- Claiming a notice uses it up, so claim one only when someone will see it. The `isatty` check keeps scripts from using up the day's notice.
+- By default, a saved result suppresses refreshes for 24 hours, and a claimed notice suppresses further notices for 24 hours. Pass `interval` in seconds to change both.
+- Claiming a notice uses it up, so claim one only when someone will see it. The `isatty` check limits notices to commands whose standard error goes to a terminal.
 - A command never waits for the lookup. If the command ends first, the lookup is cut off and the next command tries again, so someone who only runs very quick commands may see the notice late or never.
-- Errors mean no notice. Pass `debugEnabled: true` to see the reason.
+- A failed refresh preserves the last saved result, which can still provide a notice. Pass `debugEnabled: true` to see why a refresh failed.
 - Results are saved in the user's Caches folder, at `NnVersionKit/<cacheName>.json`. Give each tool its own `cacheName`.
 
 ### Homebrew Versions
@@ -230,9 +232,9 @@ var body: some View {
 }
 ```
 
-- The tap must be public, and its GitHub repository must be named `homebrew-<name>`.
-- The file must sit directly in `Casks/` or `Formula/` and contain a `version "x.y.z"` line. Versions must be numeric.
-- A missing file, or any error response without a version line, throws `HomebrewVersionError.versionNotFound`. Connection failures pass through unchanged.
+- Pass the public GitHub tap as `owner/name`. For example, `owner/tools` maps to `owner/homebrew-tools`.
+- On the default branch, the loader reads `Casks/<name>.rb` for a cask or `Formula/<name>.rb` for a formula. The file must declare a numeric version with a line such as `version "1.2.3"`.
+- An invalid tap name throws `HomebrewVersionError.invalidTap`. A response without a matching version line throws `HomebrewVersionError.versionNotFound`. Network errors pass through unchanged.
 
 ### Comparing Version Numbers Manually
 For full control over each step, you can use a default `VersionLoader` combined with `VersionNumberHandler` to compare versions manually.
@@ -294,7 +296,8 @@ Console output when enabled:
 [NnVersionKit] Parsed version string '2.0.0' into 2.0.0
 [NnVersionKit] Loaded online version: 2.0.0
 [NnVersionKit] Comparing device 1.2.3 to online 2.0.0 under policy majorOnly (update required: true)
-[NnVersionKit] Version update required: true
+[NnVersionKit] Version status for device 1.2.3 vs online 2.0.0 under policy majorOnly: updateRequired
+[NnVersionKit] Version status: updateRequired
 ```
 
 Failure paths are logged as well (invalid bundle ID, missing `Info.plist` version, unparseable responses). Errors are always delivered to your `onError` handler regardless of the debug setting.

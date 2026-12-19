@@ -7,12 +7,12 @@ Coming from 1.x, apply both. The order doesn't matter.
 
 # Migrating to 3.0.0
 
-NnVersionKit 3.0.0 splits the package into two libraries so command-line tools can use it without importing SwiftUI. Only code that calls `checkingAppVersion` has to change. No signatures or behavior changed.
+NnVersionKit 3.0.0 splits the package into two libraries so command-line tools can use it without importing SwiftUI. Targets using `checkingAppVersion` must switch products, and files using the modifier must switch imports. The existing modifier signatures and update policy defaults carry over.
 
 | Your target | Library in 3.0.0 |
 |-------------|------------------|
 | Calls `checkingAppVersion` | `NnVersionKitUI` |
-| Uses only loaders, policies, version numbers, or `NnVersionKitEnvironment` | `NnVersionKit` (no change) |
+| Uses only core APIs such as loaders, policies, version numbers, or `NnVersionKitEnvironment` (including UI test targets that seed versions) | `NnVersionKit` |
 
 ## 1. Update the dependency
 

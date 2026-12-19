@@ -28,7 +28,8 @@ Two libraries, one target each:
 - **`NnVersionKit`** (`Sources/NnVersionKit/`) is the UI-free core: `Model/`, `Utilities/`, `Loaders/`.
   **It must never import SwiftUI**, so command-line tools can depend on it alone.
 - **`NnVersionKitUI`** (`Sources/NnVersionKitUI/`) holds `ViewModifier/` and depends on the core.
-  `Exports.swift` re-exports the core with `@_exported import`, so apps need only `import NnVersionKitUI`.
+  Clients calling `checkingAppVersion` depend on the `NnVersionKitUI` product and import that module.
+  `Exports/Exports.swift` re-exports the core with `@_exported import`.
 
 Tests mirror this in `Tests/NnVersionKitTests/` and `Tests/NnVersionKitUITests/`. Core internals the UI
 target needs (`VersionKitLogger`, the seeded-loader functions) are `package` access, not `public`.
@@ -42,13 +43,15 @@ errors. `HomebrewVersionError` is separate because adding cases to `VersionKitEr
 that switch over it exhaustively. `VersionNumberType` is internal —
 it exists only as a parsing index and is deliberately not public.
 
-**`Utilities/`** — `VersionChecker.check(...)` is the one place a check runs: device load, then online
-load, sequentially.
-`BackgroundVersionChecker` is the exception: it looks up only the online version, for command-line tools
-that show an update notice. It never makes the caller wait for the network, saves only successful checks,
-and allows one notice per `interval`. Errors never reach the caller; they mean no notice. It applies no
-`VersionUpdatePolicy` and knows nothing about commands, terminals, or printing. `VersionCheckStorage` is
-its internal storage protocol, and `FileVersionCheckStorage` keeps results in the user's Caches folder.
+**`Utilities/`** — `VersionChecker.check(...)` loads the device version first, then the online version.
+It applies `.majorOnly` by default and propagates loader errors unchanged.
+`BackgroundVersionChecker` looks up only the online version for CLI update notices. Call
+`refreshIfNeeded()` at command start and `claimUpdateNotice()` when ready to display a notice. Neither
+call waits for the network. A failed refresh preserves the last successful result, which can still
+supply a notice. The `interval` (one day by default) controls when a saved check is due for refresh and
+how often a notice can be claimed. The checker compares versions directly and leaves presentation to
+the caller. `VersionCheckStorage` is its internal storage protocol, and `FileVersionCheckStorage` keeps
+results in the user's Caches folder.
 `VersionNumberHandler` is the comparison brain, a namespace enum of statics.
 `makeNumber(from:)` parses; `versionUpdateIsRequired(...)` applies the policy; `versionStatus(...)`
 wraps that into the three-way `VersionUpdateStatus`. Every loader delegates its parsing here, so
@@ -56,8 +59,9 @@ version-string semantics are defined in exactly one place.
 
 **`Loaders/`** — `VersionLoader` is the single-method protocol everything is written against.
 `DeviceBundleVersionLoader` reads `CFBundleShortVersionString`, `AppStoreVersionLoader` hits the
-iTunes Lookup API, `HomebrewVersionLoader` reads a cask or formula file from a public tap on GitHub,
-`StaticVersionLoader` returns a fixed value. `NnVersionKitEnvironment` is
+iTunes Lookup API, and `StaticVersionLoader` returns a fixed value. `HomebrewVersionLoader` reads a
+cask or formula file from a public GitHub tap's default branch. It takes `owner/name` and expects a
+literal `version "..."` declaration in the file. `NnVersionKitEnvironment` is
 launch-environment seeding for UI tests, and it is opt-in: the modifier only consults it when
 `enableUITestSeeding` is `true`, so production never reads the environment.
 

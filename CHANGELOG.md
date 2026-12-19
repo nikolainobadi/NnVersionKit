@@ -7,14 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-19
+
 ### Added
-- `NnVersionKitUI`, a new library containing the `checkingAppVersion` view modifiers. It re-exports `NnVersionKit`, so SwiftUI apps need only one import.
-- `VersionChecker` and `VersionCheckResult`, for running a version check without any UI.
-- `BackgroundVersionChecker`, which lets a command-line tool suggest updating at most once a day without making a command wait. It checks in the background and saves the result in the user's Caches folder for later commands.
-- `HomebrewVersionLoader`, which reads the latest version of a cask or formula from a public Homebrew tap, along with `HomebrewPackage` and `HomebrewVersionError`.
+- `VersionChecker` and `VersionCheckResult`, for running a version check without any UI and getting the update status and both versions.
+- `BackgroundVersionChecker` lets command-line tools offer update notices without waiting for a network lookup. It saves results in the user's Caches folder for later commands and defaults to one day between notices. Set `interval` to change the frequency.
+- `HomebrewVersionLoader` reads a cask or formula's declared version from a public GitHub tap. It works without a local Homebrew installation and provides `HomebrewPackage` and `HomebrewVersionError`.
 
 ### Changed
-- **Breaking:** The `NnVersionKit` library no longer contains the `checkingAppVersion` view modifiers and no longer imports SwiftUI, so command-line tools can use it on its own. SwiftUI apps must switch to the `NnVersionKitUI` product and `import NnVersionKitUI`.
+- **Breaking:** The `checkingAppVersion` view modifiers have moved to `NnVersionKitUI`, so command-line tools can use `NnVersionKit` without SwiftUI. Targets that call these modifiers must switch to the `NnVersionKitUI` product and use `import NnVersionKitUI`, which re-exports `NnVersionKit`.
 
 ## [2.0.3] - 2026-11-28
 
@@ -73,7 +74,8 @@ No changes to the package API.
 - Optional `onError` handler for version check failures.
 - Unit test suite and GitHub Actions CI workflow.
 
-[Unreleased]: https://github.com/nikolainobadi/NnVersionKit/compare/2.0.3...HEAD
+[Unreleased]: https://github.com/nikolainobadi/NnVersionKit/compare/3.0.0...HEAD
+[3.0.0]: https://github.com/nikolainobadi/NnVersionKit/compare/2.0.3...3.0.0
 [2.0.3]: https://github.com/nikolainobadi/NnVersionKit/compare/2.0.2...2.0.3
 [2.0.2]: https://github.com/nikolainobadi/NnVersionKit/compare/2.0.1...2.0.2
 [2.0.1]: https://github.com/nikolainobadi/NnVersionKit/compare/2.0.0...2.0.1

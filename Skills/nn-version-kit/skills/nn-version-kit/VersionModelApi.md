@@ -84,7 +84,7 @@ public enum VersionUpdateStatus: Sendable, Equatable
 | `updateAvailable` | Device is behind, but the policy does not force an update. Surface a non-blocking prompt. |
 | `updateRequired` | The policy forces an update (too far behind, or a full major behind). |
 
-Delivered through the `onStatus` callback on the `checkingAppVersion` view modifiers, returned by `VersionChecker.check(...)`, or computed directly with `VersionNumberHandler.versionStatus(...)`.
+Delivered through the `onStatus` callback on the `checkingAppVersion` view modifiers in `NnVersionKitUI`, available as `result.status` after calling `VersionChecker.check(...)`, or computed directly with `VersionNumberHandler.versionStatus(...)`.
 
 The callback type is the public `VersionStatusHandler` typealias:
 
@@ -171,17 +171,11 @@ if result.status != .upToDate {
 
 ## Class: BackgroundVersionChecker
 
-Checks for a newer version in the background, so a command-line tool can suggest updating without making a command wait. It doesn't print anything or use a `VersionUpdatePolicy`: any newer version counts.
+Checks for a newer version in the background so a command-line tool can suggest updating without waiting for the network. Any newer version qualifies. The CLI displays the notice, and `debugEnabled` controls diagnostic logging.
 
 ```swift
 public final class BackgroundVersionChecker: Sendable {
-    public convenience init(
-        installedVersion: String,
-        online: any VersionLoader,
-        cacheName: String,
-        interval: TimeInterval = 86_400,
-        debugEnabled: Bool = false
-    )
+    public convenience init(installedVersion: String, online: any VersionLoader, cacheName: String, interval: TimeInterval = 86_400, debugEnabled: Bool = false)
 
     public func refreshIfNeeded()
     public func claimUpdateNotice() -> VersionNumber?
@@ -226,12 +220,13 @@ if isatty(STDERR_FILENO) == 1, let latest = updateChecker.claimUpdateNotice() {
 ### Behavior
 
 - **When a check is due:** there is no saved result, the saved one is at least `interval` old, or its date is in the future because the clock changed. Nothing starts while the same instance is already checking.
-- **One notice per `interval`:** after a claim, `claimUpdateNotice()` returns `nil` until `interval` has passed, even if a newer version comes out meanwhile. Claim only when about to show the notice; the `isatty` check keeps scripts from using it up.
+- **Notice timing:** a saved claim suppresses notices on subsequent runs for `interval`, even if a newer version comes out meanwhile. A claim dated in the future counts as due. Claim only when about to show the notice. The `isatty` check keeps scripts from consuming it.
+- **Concurrent invocations:** the lock applies to a single checker instance. Overlapping CLI processes using the same cache can both claim a notice.
 - **Upgrading stops the notice:** the installed version is compared when the notice is claimed, not when the check runs.
 - **Where results are saved:** `NnVersionKit/<cacheName>.json` in the user's Caches folder. If a claim can't be saved, there is no notice, because it would otherwise appear after every command.
 - **Only successful checks are saved:** a check that fails, or is cut off when the process exits, leaves the saved result alone, and the next command tries again.
-- **Quick commands:** if every command ends before the lookup finishes, the notice may appear late or never.
-- **Errors never reach the caller:** they mean no notice. Use `debugEnabled: true` to see the reason.
+- **Quick commands:** a claim reads the saved result even while a refresh is running. With an empty cache, there is no notice until a lookup finishes and saves a result. If every command exits before that happens, there may never be a notice.
+- **Failures:** a failed refresh can still leave an older cached version eligible for a notice. A claim returns `nil` if the cache is unusable, a version fails to parse, or the claim cannot be saved. Use `debugEnabled: true` for diagnostics.
 
 ---
 
