@@ -1,3 +1,53 @@
+# Migration
+
+- [2.x to 3.0.0](#migrating-to-300): the SwiftUI modifiers move to `NnVersionKitUI`
+- [1.x to 2.0.0](#migrating-to-200): `VersionNumberType` becomes `VersionUpdatePolicy`
+
+Coming from 1.x, apply both. The order doesn't matter.
+
+# Migrating to 3.0.0
+
+NnVersionKit 3.0.0 splits the package into two libraries so command-line tools can use it without importing SwiftUI. Only code that calls `checkingAppVersion` has to change. No signatures or behavior changed.
+
+| Your target | Library in 3.0.0 |
+|-------------|------------------|
+| Calls `checkingAppVersion` | `NnVersionKitUI` |
+| Uses only loaders, policies, version numbers, or `NnVersionKitEnvironment` | `NnVersionKit` (no change) |
+
+## 1. Update the dependency
+
+```swift
+.package(url: "https://github.com/nikolainobadi/NnVersionKit", from: "3.0.0")
+```
+
+## 2. Switch the product on targets that call `checkingAppVersion`
+
+```swift
+// 2.x
+"NnVersionKit"
+
+// 3.0.0: the package name is required because the product name differs from it
+.product(name: "NnVersionKitUI", package: "NnVersionKit")
+```
+
+In an Xcode project, add `NnVersionKitUI` under the target's Frameworks, Libraries, and Embedded Content, and remove `NnVersionKit`.
+
+## 3. Switch the import in those targets
+
+```swift
+// 2.x
+import NnVersionKit
+
+// 3.0.0
+import NnVersionKitUI
+```
+
+`NnVersionKitUI` re-exports `NnVersionKit`, so types such as `VersionUpdatePolicy` need no second import.
+
+## 4. Verify
+
+Build the app. An error that `View` has no member `checkingAppVersion` means that file still imports `NnVersionKit`. Update prompts should behave exactly as before.
+
 # Migrating to 2.0.0
 
 NnVersionKit 2.0.0 replaces the `VersionNumberType` comparison level with `VersionUpdatePolicy`. A new major version always forces an update under every policy; the `.minor` and `.patch` cases let a device fall a configurable number of releases behind the latest before an update is forced.

@@ -5,8 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Overview
 
 NnVersionKit is a Swift Package that detects when an app update is available by comparing the
-installed version against the App Store (or any custom source), and exposes a SwiftUI view modifier
-that either swaps in an update prompt or reports the result to the client. iOS 17+, macOS 14+,
+installed version against the App Store, a Homebrew tap, or any custom source. SwiftUI apps get a view
+modifier that either swaps in an update prompt or reports the result to the client; command-line tools
+run the same check without any UI. iOS 17+, macOS 14+,
 Swift 6.0, no external dependencies.
 
 ## Building and Testing
@@ -22,28 +23,40 @@ Open in Xcode with `open .swiftpm/xcode/package.xcworkspace`.
 
 ## Architecture
 
-Four layers, each in its own directory under `Sources/NnVersionKit/`:
+Two libraries, one target each:
+
+- **`NnVersionKit`** (`Sources/NnVersionKit/`) is the UI-free core: `Model/`, `Utilities/`, `Loaders/`.
+  **It must never import SwiftUI**, so command-line tools can depend on it alone.
+- **`NnVersionKitUI`** (`Sources/NnVersionKitUI/`) holds `ViewModifier/` and depends on the core.
+  `Exports.swift` re-exports the core with `@_exported import`, so apps need only `import NnVersionKitUI`.
+
+Tests mirror this in `Tests/NnVersionKitTests/` and `Tests/NnVersionKitUITests/`. Core internals the UI
+target needs (`VersionKitLogger`, the seeded-loader functions) are `package` access, not `public`.
 
 **`Model/`** — the value types. `VersionNumber` is an `Equatable, Comparable, Sendable, Identifiable`
 triple of major/minor/patch; `Comparable` makes `device < online` a holistic "is the device behind"
 check, and `Identifiable` (`id` is `stringFormat`) lets a version drive `.sheet(item:)`.
 `VersionUpdatePolicy` decides how far behind is too far, `VersionUpdateStatus` is the three-way
-outcome, and `VersionKitError` is every error the package throws. `VersionNumberType` is internal —
+outcome, `VersionCheckResult` pairs it with both versions, and `VersionKitError` holds the package's
+errors. `HomebrewVersionError` is separate because adding cases to `VersionKitError` would break clients
+that switch over it exhaustively. `VersionNumberType` is internal —
 it exists only as a parsing index and is deliberately not public.
 
-**`Utilities/VersionNumberHandler`** — the comparison brain, a namespace enum of statics.
+**`Utilities/`** — `VersionChecker.check(...)` is the one place a check runs: device load, then online
+load, sequentially. `VersionNumberHandler` is the comparison brain, a namespace enum of statics.
 `makeNumber(from:)` parses; `versionUpdateIsRequired(...)` applies the policy; `versionStatus(...)`
 wraps that into the three-way `VersionUpdateStatus`. Every loader delegates its parsing here, so
 version-string semantics are defined in exactly one place.
 
 **`Loaders/`** — `VersionLoader` is the single-method protocol everything is written against.
 `DeviceBundleVersionLoader` reads `CFBundleShortVersionString`, `AppStoreVersionLoader` hits the
-iTunes Lookup API, `StaticVersionLoader` returns a fixed value. `NnVersionKitEnvironment` is
+iTunes Lookup API, `HomebrewVersionLoader` reads a cask or formula file from a public tap on GitHub,
+`StaticVersionLoader` returns a fixed value. `NnVersionKitEnvironment` is
 launch-environment seeding for UI tests, and it is opt-in: the modifier only consults it when
 `enableUITestSeeding` is `true`, so production never reads the environment.
 
-**`ViewModifier/`** — `VersionCheckViewModel` runs the check in a `.task` (device load, then online
-load, sequentially) and resolves a status. Two modifiers consume it: `VersionCheckViewModifier`
+**`ViewModifier/`** (in `NnVersionKitUI`) — `VersionCheckViewModel` runs `VersionChecker` in a `.task`
+and resolves a status. Two modifiers consume it: `VersionCheckViewModifier`
 replaces content with `updateView` on `.updateRequired`, and `VersionStatusViewModifier` replaces
 nothing and only reports through `onStatus`.
 
@@ -58,7 +71,7 @@ policy instead.
 ### Failing open
 
 A loader that throws invokes `onError` and leaves content visible. The update view is never shown on
-error. Network failures from `AppStoreVersionLoader` propagate **unwrapped** rather than as a
+error. Network failures from `AppStoreVersionLoader` and `HomebrewVersionLoader` propagate **unwrapped** rather than as a
 `VersionKitError`.
 
 ## Code Standards

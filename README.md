@@ -7,19 +7,22 @@
 
 ## Overview
 
-**NnVersionKit** is a lightweight Swift package for detecting app version changes. It helps compare the locally installed version of your app with the version available on the App Store, prompting users to update based on a configurable policy — force on every new major version, or tolerate a window of recent minor/patch releases before requiring an update.
+**NnVersionKit** is a lightweight Swift package for detecting app version changes. It helps compare the locally installed version of your app or tool with the latest version on the App Store or in a Homebrew tap, prompting users to update based on a configurable policy — force on every new major version, or tolerate a window of recent minor/patch releases before requiring an update.
 
-This package is ideal for developers who want fine-grained control over version update logic in SwiftUI-based apps.
+It works in SwiftUI apps, and in command-line tools without importing SwiftUI.
 
 ## Table of Contents
 
 - [Overview](#overview)
 - [Features](#features)
 - [Installation](#installation)
+  - [Choosing a Library](#choosing-a-library)
 - [Usage](#usage)
   - [Basic SwiftUI Integration](#basic-swiftui-integration)
   - [Responding to an Available Update](#responding-to-an-available-update)
   - [Custom Version Loaders](#custom-version-loaders)
+  - [Command-Line Tools](#command-line-tools)
+  - [Homebrew Versions](#homebrew-versions)
   - [Comparing Version Numbers Manually](#comparing-version-numbers-manually)
   - [UI Testing](#ui-testing)
   - [Debug Logging](#debug-logging)
@@ -30,7 +33,8 @@ This package is ideal for developers who want fine-grained control over version 
 ## Features
 
 - Retrieve current app version from the local `Info.plist`
-- Fetch latest version info from the App Store
+- Fetch latest version info from the App Store or a public Homebrew tap
+- Check versions without any UI, for command-line tools
 - Force updates by policy — major-only, or tolerate a window of recent minor/patch releases
 - A status callback to detect when an update is available but not yet forced
 - Async/await-powered version loading
@@ -42,8 +46,25 @@ This package is ideal for developers who want fine-grained control over version 
 ## Installation
 
 ```swift
-.package(url: "https://github.com/nikolainobadi/NnVersionKit", from: "2.0.0")
+.package(url: "https://github.com/nikolainobadi/NnVersionKit", from: "3.0.0")
 ```
+
+### Choosing a Library
+
+| Library | Use it for | Contains |
+|---|---|---|
+| `NnVersionKit` | Command-line tools, UI test targets, and other non-UI code | Version loaders, update policies, and `VersionChecker`. Doesn't import SwiftUI. |
+| `NnVersionKitUI` | SwiftUI apps | The `checkingAppVersion` view modifiers, plus everything in `NnVersionKit` |
+
+Add the one you need to your target:
+
+```swift
+.product(name: "NnVersionKitUI", package: "NnVersionKit")
+```
+
+`NnVersionKitUI` re-exports `NnVersionKit`, so apps only need `import NnVersionKitUI`.
+
+Upgrading from 2.x? See the [migration guide](Skills/nn-version-kit/skills/nn-version-kit/Migration.md).
 
 ## Usage
 
@@ -52,7 +73,7 @@ Just pass in the main `Bundle` of your app to compare the device version with th
 
 By default, only a new **major** version forces an update (`.majorOnly`). Pass a different `VersionUpdatePolicy` to also force updates once the device falls too far behind at the **minor** or **patch** level.
 ```swift
-import NnVersionKit
+import NnVersionKitUI
 
 var body: some View {
     ContentView()
@@ -98,7 +119,7 @@ var body: some View {
 
 Apply the modifier **once**. Each application runs its own independent check with its own loaders, so chaining two means two App Store lookups and two stacked update gates.
 
-`VersionUpdateStatus` has three cases: `.upToDate`, `.updateAvailable` (behind but allowed), and `.updateRequired` (forced). For non-SwiftUI code, `VersionNumberHandler.versionStatus(deviceVersion:onlineVersion:policy:)` returns the same value.
+`VersionUpdateStatus` has three cases: `.upToDate`, `.updateAvailable` (behind but allowed), and `.updateRequired` (forced). For non-SwiftUI code, `VersionChecker.check(device:online:policy:)` returns the same status along with both versions.
 
 #### Owning the update UI yourself
 There are two ways to handle an update, and you pick by whether you pass an `updateView`:
@@ -144,8 +165,47 @@ public protocol VersionLoader: Sendable {
 }
 ```
 
+### Command-Line Tools
+Import `NnVersionKit` and run the check with `VersionChecker`. Command-line tools normally have no `Info.plist`, so supply the installed version yourself with `StaticVersionLoader`.
+
+```swift
+import NnVersionKit
+
+let result = try await VersionChecker.check(
+    device: StaticVersionLoader(versionString: "1.2.0"),
+    online: HomebrewVersionLoader(tap: "owner/tools", package: .formula("mytool"))
+)
+
+if result.status != .upToDate {
+    print("Version \(result.onlineVersion.stringFormat) is available. Run: brew upgrade mytool")
+}
+```
+
+Every call makes a network request. If your tool runs often, limit how frequently it checks.
+
+### Homebrew Versions
+`HomebrewVersionLoader` reads the latest version from a public Homebrew tap. Homebrew doesn't need to be installed. Apps can pass it to the view modifier in place of the App Store lookup:
+
+```swift
+import NnVersionKitUI
+
+var body: some View {
+    ContentView()
+        .checkingAppVersion(
+            bundle: .main,
+            onlineVersionLoader: HomebrewVersionLoader(tap: "owner/tools", package: .cask("myapp"))
+        ) {
+            Text("Please update the app!")
+        }
+}
+```
+
+- The tap must be public, and its GitHub repository must be named `homebrew-<name>`.
+- The file must sit directly in `Casks/` or `Formula/` and contain a `version "x.y.z"` line. Versions must be numeric.
+- A missing file, or any error response without a version line, throws `HomebrewVersionError.versionNotFound`. Connection failures pass through unchanged.
+
 ### Comparing Version Numbers Manually
-For non-SwiftUI developers, you can use a default `VersionLoader` combined with `VersionNumberHandler` to compare versions manually.
+For full control over each step, you can use a default `VersionLoader` combined with `VersionNumberHandler` to compare versions manually.
 
 ```swift
 let deviceVersionLoader = DeviceBundleVersionLoader(bundle: .main)
@@ -168,7 +228,7 @@ ContentView()
     }
 ```
 
-In the UI test, set the seeded versions before launching. The helper only sets its own keys, so it is safe to **merge** alongside any other launch-environment seeding you do:
+In the UI test, import `NnVersionKit` and set the seeded versions before launching. The helper only sets its own keys, so it is safe to **merge** alongside any other launch-environment seeding you do:
 
 ```swift
 app.launchEnvironment.merge(

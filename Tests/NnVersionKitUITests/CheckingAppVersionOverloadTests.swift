@@ -3,7 +3,7 @@
 
 #if canImport(SwiftUI)
 import SwiftUI
-@testable import NnVersionKit
+@testable import NnVersionKitUI
 
 private struct OverloadResolutionView: View {
     @State private var forcedUpdate: VersionNumber?

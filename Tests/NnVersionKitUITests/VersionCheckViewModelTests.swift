@@ -1,5 +1,5 @@
 import Testing
-@testable import NnVersionKit
+@testable import NnVersionKitUI
 
 @MainActor
 struct VersionCheckViewModelTests {

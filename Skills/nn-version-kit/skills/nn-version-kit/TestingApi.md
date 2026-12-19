@@ -2,6 +2,8 @@
 
 Tools for driving the version check deterministically, primarily in UI tests.
 
+`StaticVersionLoader` and `NnVersionKitEnvironment` are in `NnVersionKit`, so a UI test target needs only that library. The app uses `NnVersionKitUI` for `enableUITestSeeding`.
+
 ---
 
 ## Struct: StaticVersionLoader

@@ -1,6 +1,6 @@
 # VersionModel API
 
-Version values, update policies, errors, and the parsing/comparison utility.
+Version values, update policies, errors, the parsing/comparison utility, and the UI-free check. Everything here is in `NnVersionKit`, which doesn't import SwiftUI.
 
 ---
 
@@ -84,7 +84,7 @@ public enum VersionUpdateStatus: Sendable, Equatable
 | `updateAvailable` | Device is behind, but the policy does not force an update. Surface a non-blocking prompt. |
 | `updateRequired` | The policy forces an update (too far behind, or a full major behind). |
 
-Delivered through the `onStatus` callback on the `checkingAppVersion` view modifiers, or computed directly with `VersionNumberHandler.versionStatus(...)`.
+Delivered through the `onStatus` callback on the `checkingAppVersion` view modifiers, returned by `VersionChecker.check(...)`, or computed directly with `VersionNumberHandler.versionStatus(...)`.
 
 The callback type is the public `VersionStatusHandler` typealias:
 
@@ -96,7 +96,7 @@ public typealias VersionStatusHandler = (VersionUpdateStatus, VersionNumber) -> 
 
 ## Enum: VersionKitError
 
-All errors thrown by the package.
+Errors thrown by the package, except `HomebrewVersionError` (see `VersionLoaderApi.md`).
 
 ```swift
 public enum VersionKitError: Error
@@ -125,9 +125,53 @@ do {
 
 ---
 
+## Enum: VersionChecker
+
+Runs a version check without any UI, for command-line tools and custom update flows. The SwiftUI modifiers use it too.
+
+```swift
+public enum VersionChecker {
+    public static func check(
+        device: any VersionLoader,
+        online: any VersionLoader,
+        policy: VersionUpdatePolicy = .majorOnly,
+        debugEnabled: Bool = false
+    ) async throws -> VersionCheckResult
+}
+
+public struct VersionCheckResult: Sendable, Equatable {
+    public let status: VersionUpdateStatus
+    public let deviceVersion: VersionNumber
+    public let onlineVersion: VersionNumber
+    public init(status: VersionUpdateStatus, deviceVersion: VersionNumber, onlineVersion: VersionNumber)
+}
+```
+
+The device version loads first; if it fails, the online version is never requested. Errors from either loader are rethrown unwrapped.
+
+### Usage Example
+
+```swift
+import NnVersionKit
+
+let result = try await VersionChecker.check(
+    device: StaticVersionLoader(versionString: "1.2.0"),
+    online: HomebrewVersionLoader(tap: "owner/tools", package: .formula("mytool"))
+)
+
+if result.status != .upToDate {
+    print("Version \(result.onlineVersion.stringFormat) is available. Run: brew upgrade mytool")
+}
+```
+
+- CLI tools normally have no Info.plist, so use `StaticVersionLoader` for the installed version rather than `DeviceBundleVersionLoader`.
+- Nothing is cached. A CLI that runs often should limit how frequently it checks.
+
+---
+
 ## Enum: VersionNumberHandler
 
-Namespace enum providing static parsing and comparison utilities. Both built-in loaders delegate their parsing here.
+Namespace enum providing static parsing and comparison utilities. The built-in loaders delegate their parsing here.
 
 ```swift
 public enum VersionNumberHandler
