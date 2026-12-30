@@ -1,0 +1,23 @@
+{
+  "jobs" : [
+    {
+      "name" : "Tests",
+      "scheme" : "NnVersionKit-Package",
+      "destinations" : [
+        { "platform" : "macOS", "name" : "My Mac", "arch" : "arm64" }
+      ]
+    },
+    {
+      "name" : "iOS Build",
+      "command" : "xcodebuild build -scheme NnVersionKit-Package -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/ios"
+    }
+  ],
+  "workflows" : [
+    {
+      "name" : "CI",
+      "steps" : [
+        { "jobs" : ["Tests", "iOS Build"] }
+      ]
+    }
+  ]
+}
