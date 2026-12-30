@@ -27,3 +27,6 @@ otherFiles/
 
 # Local plan and phase notes
 .plans/
+
+# nnci results
+.nnci/results/
